@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Performance - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        html, body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+
+        body {
+            display: flex;
+            color: #0f172a;
+        }
+
+        .sidebar {
+            width: 260px;
+            height: 100vh;
+            background: #0f172a;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            background: #3b82f6;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .sidebar-title h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .sidebar-title p {
+            font-size: 12px;
+            color: #94a3b8;
+            margin: 0;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin: 15px 25px 5px;
+        }
+
+        .sidebar a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: .2s;
+            margin: 2px 10px;
+            border-radius: 8px;
+        }
+
+            .sidebar a:hover {
+                color: white;
+                background: rgba(255,255,255,.05);
+            }
+
+            .sidebar a.active {
+                background: rgba(255,255,255,.1);
+                color: #93c5fd;
+                font-weight: 600;
+            }
+
+            .sidebar a i {
+                width: 18px;
+                font-size: 16px;
+                flex-shrink: 0;
+            }
+
+        .main-wrapper {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            min-height: 70px;
+            flex-shrink: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #2563eb;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .logout-link {
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #ef4444;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .content-area {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 40px 50px;
+        }
+
+        .page-title {
+            margin: 0 0 6px;
+            font-size: 24px;
+        }
+
+        .page-subtitle {
+            margin: 0 0 30px;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .employee-context {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            margin: -15px 0 24px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+            .employee-context strong {
+                color: #334155;
+            }
+
+        .performance-top-grid {
+            display: grid;
+            grid-template-columns: minmax(250px,1fr) minmax(280px,1fr) minmax(280px,1.2fr);
+            gap: 20px;
+            margin-bottom: 25px;
+            align-items: stretch;
+        }
+
+        .performance-bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,.02);
+            min-width: 0;
+        }
+
+        .card-header {
+            font-size: 15px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            height: 190px;
+            margin: 0 auto;
+        }
+
+        .overall-score {
+            font-size: 32px;
+            font-weight: bold;
+            color: #4f46e5;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        .score-label {
+            font-size: 12px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .kpi-row {
+            margin-bottom: 18px;
+        }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+            .kpi-header span:last-child {
+                white-space: nowrap;
+            }
+
+        .kpi-bar {
+            height: 7px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .kpi-fill {
+            height: 100%;
+            background: #4f46e5;
+            border-radius: 4px;
+            transition: width .3s ease;
+        }
+
+        .tip-card, .training-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .tip-title, .training-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #1e293b;
+        }
+
+        .tip-text, .training-sub {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .timeline-item::before {
+                content: '';
+                position: absolute;
+                left: -24px;
+                top: 5px;
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: #cbd5e1;
+                border: 2px solid white;
+                box-shadow: 0 0 0 2px #cbd5e1;
+            }
+
+            .timeline-item.current::before {
+                background: #4f46e5;
+                box-shadow: 0 0 0 2px #4f46e5;
+            }
+
+        .timeline-main {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .circle-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            color: #64748b;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        .timeline-item.current .circle-num {
+            background: #e0e7ff;
+            color: #4f46e5;
+        }
+
+        .timeline-role {
+            font-size: 14px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .timeline-date {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-current, .badge-completed {
+            background: #4f46e5;
+            color: white;
+        }
+
+        .badge-progress {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .training-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .training-points {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .empty-state, .loading-state, .error-state {
+            padding: 22px;
+            text-align: center;
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 9px;
+            font-size: 13px;
+        }
+
+        .error-state {
+            color: #b91c1c;
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+
+        .muted {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+
+        .self-assessment-card {
+            margin-top: 20px;
+        }
+
+        .self-assessment-intro {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.6;
+            margin: -8px 0 18px;
+        }
+
+        .assessment-period-row {
+            display: flex;
+            gap: 12px;
+            align-items: end;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+            .assessment-period-row label, .training-form label {
+                display: block;
+                font-size: 12px;
+                font-weight: 600;
+                color: #475569;
+                margin-bottom: 6px;
+            }
+
+            .assessment-period-row input, .training-form input, .training-form select, .training-form textarea, .assessment-row textarea {
+                width: 100%;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                padding: 10px 11px;
+                color: #0f172a;
+                background: #fff;
+                font-size: 13px;
+            }
+
+            .assessment-period-row input {
+                max-width: 180px;
+            }
+
+        .assessment-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .assessment-row {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            background: #fff;
+        }
+
+        .assessment-row-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .assessment-row-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .assessment-row-desc {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+
+        .assessment-weight {
+            font-size: 11px;
+            color: #4f46e5;
+            background: #eef2ff;
+            border-radius: 20px;
+            padding: 5px 9px;
+            white-space: nowrap;
+        }
+
+        .rating-options {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 12px 0;
+        }
+
+        .rating-option {
+            position: relative;
+        }
+
+            .rating-option input {
+                position: absolute;
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            .rating-option span {
+                display: inline-flex;
+                min-width: 38px;
+                justify-content: center;
+                padding: 8px 11px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                color: #475569;
+                font-size: 12px;
+                cursor: pointer;
+            }
+
+            .rating-option input:checked + span {
+                background: #eef2ff;
+                border-color: #6366f1;
+                color: #4338ca;
+                font-weight: 700;
+            }
+
+        .rating-hint {
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: -5px;
+            margin-bottom: 10px;
+        }
+
+        .assessment-row textarea {
+            min-height: 65px;
+            resize: vertical;
+        }
+
+        .assessment-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .primary-action, .secondary-action {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .primary-action {
+            background: #4f46e5;
+            color: #fff;
+        }
+
+        .secondary-action {
+            background: #eef2ff;
+            color: #4338ca;
+        }
+
+        .primary-action:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .form-message {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            display: none;
+        }
+
+            .form-message.success {
+                display: block;
+                background: #f0fdf4;
+                color: #166534;
+                border: 1px solid #bbf7d0;
+            }
+
+            .form-message.error {
+                display: block;
+                background: #fef2f2;
+                color: #b91c1c;
+                border: 1px solid #fecaca;
+            }
+
+        .training-layout {
+            display: grid;
+            grid-template-columns: minmax(250px,.9fr) minmax(280px,1.1fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .training-form {
+            display: grid;
+            gap: 12px;
+        }
+
+            .training-form textarea {
+                min-height: 75px;
+                resize: vertical;
+            }
+
+        .file-hint {
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+
+        .training-record {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            margin-bottom: 9px;
+        }
+
+            .training-record a {
+                color: #4f46e5;
+                text-decoration: none;
+                font-size: 11px;
+                font-weight: 600;
+                white-space: nowrap;
+            }
+
+                .training-record a:hover {
+                    text-decoration: underline;
+                }
+
+        .training-record-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .training-record-meta {
+            color: #64748b;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        @media(max-width:800px) {
+            .training-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .performance-status-grid {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 16px;
+            margin: 0 0 22px;
+        }
+
+        .status-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 17px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+            box-shadow: 0 1px 3px rgba(15,23,42,.03);
+        }
+
+        .status-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #eef2ff;
+            color: #4f46e5;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .status-label {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .status-value {
+            color: #0f172a;
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .status-note {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .position-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 18px;
+            padding: 18px 20px;
+            margin: 0 0 22px;
+            background: linear-gradient(110deg,#eef2ff,#f8fafc 70%);
+            border: 1px solid #dbeafe;
+            border-radius: 12px;
+        }
+
+            .position-banner h2 {
+                font-size: 15px;
+                margin: 0 0 5px;
+                color: #1e293b;
+            }
+
+            .position-banner p {
+                margin: 0;
+                color: #64748b;
+                font-size: 12px;
+                line-height: 1.5;
+            }
+
+        .position-pill {
+            padding: 7px 12px;
+            border-radius: 20px;
+            background: #fff;
+            color: #4338ca;
+            border: 1px solid #c7d2fe;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .empty-illustration {
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 5px auto 12px;
+            background: #eef2ff;
+            color: #6366f1;
+            font-size: 22px;
+        }
+
+        .empty-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .empty-description {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.6;
+            max-width: 360px;
+            margin: 0 auto;
+        }
+
+        .empty-panel {
+            padding: 20px 15px;
+            text-align: center;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+
+        .workflow-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .workflow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            background: #fff;
+        }
+
+        .workflow-number {
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #eef2ff;
+            color: #4f46e5;
+            font-weight: 700;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .workflow-step strong {
+            display: block;
+            font-size: 12px;
+            color: #334155;
+            margin-bottom: 3px;
+        }
+
+        .workflow-step span {
+            display: block;
+            color: #64748b;
+            font-size: 11px;
+            line-height: 1.45;
+        }
+
+        .section-note {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+
+        .score-empty {
+            min-height: 74px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+            .score-empty i {
+                color: #a5b4fc;
+                font-size: 22px;
+                margin-bottom: 8px;
+            }
+
+        .card {
+            min-height: unset;
+        }
+
+        @media (max-width:900px) {
+            .performance-status-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .position-banner {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 1100px) {
+            .performance-top-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+                .performance-top-grid .card:last-child {
+                    grid-column: 1 / -1;
+                }
+        }
+
+        @media (max-width: 760px) {
+            .sidebar {
+                width: 210px;
+            }
+
+            .content-area {
+                padding: 25px 18px;
+            }
+
+            .performance-top-grid, .performance-bottom-grid {
+                grid-template-columns: 1fr;
+            }
+
+                .performance-top-grid .card:last-child {
+                    grid-column: auto;
+                }
+        }
+
+        @media (max-width: 520px) {
+            .sidebar {
+                width: 68px;
+                padding-top: 14px;
+            }
+
+                .sidebar-title, .sidebar-section-title, .sidebar a:not(.active) {
+                    display: none;
+                }
+
+                .sidebar a {
+                    justify-content: center;
+                    padding: 12px 8px;
+                }
+
+                    .sidebar a.active {
+                        font-size: 0;
+                    }
+
+                        .sidebar a.active i {
+                            font-size: 17px;
+                        }
+
+            .top-header {
+                padding: 12px 15px;
+            }
+
+            .content-area {
+                padding: 22px 14px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+    <aside class="sidebar" data-portal="employee"></aside>
+<script src="sidebar.js"></script>
+
+    <main class="main-wrapper">
+        <header class="top-header">
+            <div></div>
+            <div class="header-actions">
+                
+                <a href="#" class="logout-link" onclick="logout(); return false;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </div>
+        </header>
+
+        <section class="content-area">
+            <h1 class="page-title">My Performance</h1>
+            <p class="page-subtitle">View your performance evaluation, role expectations and development progress.</p>
+            <div class="employee-context" id="employee-context"><span>Loading employee information...</span></div>
+
+            <div class="position-banner" id="position-banner" hidden>
+                <div>
+                    <h2>Performance workspace</h2>
+                    <p id="position-description">Your performance information is organised according to your current position.</p>
+                </div>
+                <span class="position-pill" id="position-pill">Loading position...</span>
+            </div>
+
+            <div class="performance-status-grid" id="performance-status-grid" hidden>
+                <div class="status-card">
+                    <div class="status-icon"><i class="fa-solid fa-list-check"></i></div>
+                    <div><div class="status-label">Assigned KPIs</div><div class="status-value" id="status-kpi-count">—</div><div class="status-note" id="status-kpi-note">Based on your position</div></div>
+                </div>
+                <div class="status-card">
+                    <div class="status-icon"><i class="fa-regular fa-calendar-check"></i></div>
+                    <div><div class="status-label">Evaluation Period</div><div class="status-value" id="status-period">—</div><div class="status-note">Latest available review</div></div>
+                </div>
+                <div class="status-card">
+                    <div class="status-icon"><i class="fa-solid fa-chart-line"></i></div>
+                    <div><div class="status-label">Performance Status</div><div class="status-value" id="status-review">Pending setup</div><div class="status-note" id="status-review-note">Waiting for KPI assignment</div></div>
+                </div>
+            </div>
+
+            <div id="page-message" class="loading-state">Loading your performance information...</div>
+
+            <div id="performance-content" hidden>
+                <div class="performance-top-grid">
+                    <section class="card">
+                        <div class="card-header"><i class="fa-regular fa-compass"></i> Performance Overview</div>
+                        <div class="chart-container" id="radar-chart-container"><canvas id="radarChart"></canvas></div>
+                        <div class="score-empty" id="score-empty"><i class="fa-solid fa-chart-simple"></i><span>Performance chart will appear after KPI scores are recorded.</span></div>
+                        <div class="overall-score" id="overall-score">—</div>
+                        <div class="score-label">Weighted Overall Score</div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-header"><i class="fa-solid fa-arrow-trend-up"></i> KPI Breakdown</div>
+                        <div id="kpi-list"><div class="empty-state">No KPI data available.</div></div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-header"><i class="fa-solid fa-wand-magic-sparkles" style="color:#0ea5e9;"></i> Development Suggestions</div>
+                        <p class="muted" style="margin-bottom:15px;">Suggestions will be generated from your assigned KPIs and evaluation results.</p>
+                        <div id="tips-list"><div class="empty-state">No suggestions available.</div></div>
+                    </section>
+                </div>
+
+                <div class="performance-bottom-grid">
+                    <section class="card">
+                        <div class="card-header"><i class="fa-solid fa-road"></i> Career Path</div>
+                        <div id="career-path" class="timeline"><div class="empty-state">No career path information available.</div></div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-header"><i class="fa-regular fa-folder-open"></i> Training & Certifications</div>
+                        <p class="muted" style="margin-bottom:15px;">Keep track of learning activities recorded by your organisation.</p>
+                        <div id="training-list"><div class="empty-state">No training records available.</div></div>
+                    </section>
+                </div>
+
+                <section class="card self-assessment-card" id="self-assessment-section">
+                    <div class="card-header"><i class="fa-solid fa-clipboard-check"></i> My Self-Assessment</div>
+                    <p class="self-assessment-intro">
+                        Review the KPIs assigned to your position and rate your own performance.
+                        Your self-assessment is submitted to HR / your manager for review. It does not directly change your official performance score.
+                    </p>
+                    <div class="assessment-period-row">
+                        <div>
+                            <label for="self-assessment-period">Evaluation Period</label>
+                            <input type="text" id="self-assessment-period" placeholder="e.g. 2026-H1">
+                        </div>
+                        <div class="muted">Rate each KPI from 1 (Needs Improvement) to 5 (Excellent).</div>
+                    </div>
+                    <div id="self-assessment-list" class="assessment-list">
+                        <div class="empty-state">Loading your assigned KPIs...</div>
+                    </div>
+                    <div class="assessment-actions">
+                        <button class="primary-action" id="submit-self-assessment" type="button" onclick="submitSelfAssessment()">Submit Self-Assessment</button>
+                    </div>
+                    <div id="self-assessment-message" class="form-message" role="status"></div>
+                </section>
+
+                <section class="card self-assessment-card" id="training-upload-section">
+                    <div class="card-header"><i class="fa-solid fa-certificate"></i> My Training & Certifications</div>
+                    <p class="self-assessment-intro">Add courses, workshops and certifications you have completed or are currently attending. You can attach a certificate or supporting document.</p>
+                    <div class="training-layout">
+                        <form id="training-upload-form" class="training-form">
+                            <div>
+                                <label for="training-title">Training / Course Name *</label>
+                                <input id="training-title" name="title" type="text" required maxlength="200" placeholder="Enter training or certification name">
+                            </div>
+                            <div>
+                                <label for="training-provider">Provider / Organisation</label>
+                                <input id="training-provider" name="provider" type="text" maxlength="150" placeholder="e.g. Training provider">
+                            </div>
+                            <div>
+                                <label for="training-status">Status</label>
+                                <select id="training-status" name="status">
+                                    <option value="Completed">Completed</option>
+                                    <option value="In Progress">In Progress</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="training-completion-date">Completion Date</label>
+                                <input id="training-completion-date" name="completion_date" type="date">
+                            </div>
+                            <div>
+                                <label for="training-description">What did you learn? (Optional)</label>
+                                <textarea id="training-description" name="description" placeholder="Briefly describe the skills or knowledge gained."></textarea>
+                            </div>
+                            <div>
+                                <label for="training-file">Upload Certificate / Supporting Document</label>
+                                <input id="training-file" name="certificate" type="file" accept=".pdf,.jpg,.jpeg,.png">
+                                <div class="file-hint">PDF, JPG or PNG · Maximum 5 MB</div>
+                            </div>
+                            <button class="primary-action" type="submit" id="upload-training-button">Submit Training Record</button>
+                            <div id="training-upload-message" class="form-message" role="status"></div>
+                        </form>
+                        <div>
+                            <div class="card-header" style="margin-bottom:12px;">My Submitted Records</div>
+                            <div id="employee-training-records"><div class="empty-state">Loading training records...</div></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card" style="margin-top:20px;" id="performance-next-steps">
+                    <div class="card-header"><i class="fa-solid fa-route"></i> How your performance page works</div>
+                    <div class="workflow-list">
+                        <div class="workflow-step"><div class="workflow-number">1</div><div><strong>Your position determines your KPI template</strong><span>The system uses your current position to load the relevant performance expectations.</span></div></div>
+                        <div class="workflow-step"><div class="workflow-number">2</div><div><strong>Your manager records evaluation scores</strong><span>Each KPI is assessed against its assigned weight and maximum score.</span></div></div>
+                        <div class="workflow-step"><div class="workflow-number">3</div><div><strong>Your results and development areas appear here</strong><span>Your overall score, performance chart and suggestions update when evaluation data is available.</span></div></div>
+                    </div>
+                    <div class="section-note">If your KPI list is empty, contact HR to confirm that a KPI template has been created for your current position.</div>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_BASE = PH_ORIGIN + '/api';
+        const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+        let radarChart = null;
+
+        if (!loggedInUser || !loggedInUser.staffId) {
+        window.location.href = 'index.html';
+        }
+
+        function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+        })[char]);
+        }
+
+        function showPageMessage(message, type = 'loading') {
+        const el = document.getElementById('page-message');
+        el.className = type === 'error' ? 'error-state' : type === 'empty' ? 'empty-state' : 'loading-state';
+        el.textContent = message;
+        el.hidden = false;
+        document.getElementById('performance-content').hidden = true;
+        document.getElementById('position-banner').hidden = true;
+        document.getElementById('performance-status-grid').hidden = true;
+        }
+
+        async function fetchJson(url) {
+        const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+        throw new Error(data.error || data.message || `Request failed (${response.status})`);
+        }
+        return data;
+        }
+
+        function normalizeArray(value) {
+        return Array.isArray(value) ? value : [];
+        }
+
+        function getKpiScore(kpi) {
+        const score = Number(kpi.score ?? kpi.actual_score ?? 0);
+        const max = Number(kpi.max_score ?? kpi.maximum_score ?? 100);
+        return { score: Number.isFinite(score) ? score : 0, max: max > 0 ? max : 100 };
+        }
+
+        function calculateOverall(kpis) {
+        const valid = kpis.filter(k => Number(k.weight) >= 0 && getKpiScore(k).max > 0);
+        const totalWeight = valid.reduce((sum, k) => sum + Number(k.weight || 0), 0);
+        if (!valid.length || totalWeight <= 0) return null;
+        return valid.reduce((sum, k) => {
+        const { score, max } = getKpiScore(k);
+        return sum + (Math.min(Math.max(score / max, 0), 1) * 100) * Number(k.weight || 0);
+        }, 0) / totalWeight;
+        }
+
+        function renderEmployeeContext(employee, performance) {
+        const position = employee.position || performance.position || loggedInUser.position || 'Position not assigned';
+        const department = employee.department || loggedInUser.department || 'Department not assigned';
+        document.getElementById('employee-context').innerHTML =
+        `<span><strong>Staff ID:</strong> ${escapeHtml(employee.staff_id || loggedInUser.staffId)}</span>
+        <span><strong>Position:</strong> ${escapeHtml(position)}</span>
+        <span><strong>Department:</strong> ${escapeHtml(department)}</span>
+        <span><strong>Evaluation Period:</strong> ${escapeHtml(performance.period || 'Not specified')}</span>`;
+        }
+
+        function renderKpis(kpis) {
+        const container = document.getElementById('kpi-list');
+        if (!kpis.length) {
+        container.innerHTML = '<div class="empty-state">No KPI has been assigned to your position yet.</div>';
+        return;
+        }
+
+        container.innerHTML = kpis.map(kpi => {
+        const { score, max } = getKpiScore(kpi);
+        const percent = Math.max(0, Math.min((score / max) * 100, 100));
+        const weight = Number(kpi.weight || 0);
+        return `<div class="kpi-row">
+        <div class="kpi-header">
+        <span>${escapeHtml(kpi.name || kpi.kpi_name || 'KPI')}${weight ? ` (${weight}%)` : ''}</span>
+        <span>${escapeHtml(score)} / ${escapeHtml(max)}</span>
+        </div>
+        <div class="kpi-bar"><div class="kpi-fill" style="width:${percent}%"></div></div>
+        ${kpi.description ? `<p class="muted" style="margin-top:5px;">${escapeHtml(kpi.description)}</p>` : ''}
+        </div>`;
+        }).join('');
+        }
+
+        function renderRadar(kpis) {
+        const usable = kpis.filter(k => k.name || k.kpi_name);
+        if (radarChart) {
+        radarChart.destroy();
+        radarChart = null;
+        }
+
+        const hasScores = usable.length >= 3 && usable.some(k => Number(k.score ?? k.actual_score ?? 0) > 0);
+        document.getElementById('radar-chart-container').hidden = !hasScores;
+        document.getElementById('score-empty').hidden = hasScores;
+        if (!hasScores) return;
+
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        radarChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+        labels: usable.map(k => k.name || k.kpi_name),
+        datasets: [{
+        label: 'Performance',
+        data: usable.map(k => {
+        const { score, max } = getKpiScore(k);
+        return Math.max(0, Math.min((score / max) * 100, 100));
+        }),
+        backgroundColor: 'rgba(79,70,229,.18)',
+        borderColor: '#4f46e5',
+        borderWidth: 2,
+        pointBackgroundColor: '#4f46e5',
+        pointRadius: 3
+        }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { r: { min: 0, max: 100, ticks: { display: false }, grid: { color: '#e2e8f0' }, pointLabels: { color: '#64748b', font: { size: 10 } } } },
+        plugins: { legend: { display: false } }
+        }
+        });
+        }
+
+        function renderTips(tips, kpis) {
+        const container = document.getElementById('tips-list');
+        let list = normalizeArray(tips);
+
+        // If the API has no coaching text, show neutral suggestions based on the employee's own lowest-scoring KPIs.
+        if (!list.length) {
+        list = [...kpis]
+        .map(kpi => {
+        const { score, max } = getKpiScore(kpi);
+        return { name: kpi.name || kpi.kpi_name || 'KPI', percent: max ? score / max * 100 : 0, advice: kpi.development_action || kpi.advice || '' };
+        })
+        .sort((a, b) => a.percent - b.percent)
+        .slice(0, 3)
+        .map(item => ({
+        title: item.name,
+        description: item.advice || `Discuss the expectations for ${item.name} with your manager and agree on a measurable improvement target.`
+        }));
+        }
+
+        if (!list.length) {
+        container.innerHTML = '<div class="empty-state">Suggestions will appear after your first performance evaluation.</div>';
+        return;
+        }
+        container.innerHTML = list.map(tip => `
+        <div class="tip-card">
+        <div class="tip-title">${escapeHtml(tip.title || tip.name || 'Development suggestion')}</div>
+        <div class="tip-text">${escapeHtml(tip.description || tip.advice || 'Discuss this development area with your manager.')}</div>
+        </div>`).join('');
+        }
+
+        function renderCareerPath(path, employee, performance) {
+        const container = document.getElementById('career-path');
+        const roles = normalizeArray(path);
+        if (!roles.length) {
+        const position = employee.position || performance.position || loggedInUser.position;
+        container.innerHTML = position
+        ? `<div class="tip-card"><div class="tip-title">Current Position</div><div class="tip-text">${escapeHtml(position)}</div><p class="muted" style="margin-top:8px;">A career path has not been configured for this position yet.</p></div>`
+        : '<div class="empty-state">No career path information available.</div>';
+        return;
+        }
+
+        container.innerHTML = roles.map((item, index) => {
+        const current = Boolean(item.is_current || item.current);
+        const roleName = item.position || item.title || item.role || 'Position';
+        const period = item.period || item.date_range || item.year || '';
+        const status = current ? '<span class="badge badge-current">Current</span>' :
+        (item.status ? `<span class="badge badge-progress">${escapeHtml(item.status)}</span>` : '');
+        return `<div class="timeline-item ${current ? 'current' : ''}">
+        <div class="timeline-main">
+        <span class="circle-num">${index + 1}</span>
+        <div><div class="timeline-role">${escapeHtml(roleName)}</div>
+        <div class="timeline-date">${escapeHtml(period)}</div></div>
+        </div>${status}
+        </div>`;
+        }).join('');
+        }
+
+        function renderTrainings(trainings) {
+        const container = document.getElementById('training-list');
+        if (!trainings.length) {
+        container.innerHTML = '<div class="empty-state">No training or certification records found.</div>';
+        return;
+        }
+        container.innerHTML = trainings.map(training => {
+        const status = String(training.status || 'In Progress');
+        const completed = status.toLowerCase() === 'completed';
+        return `<div class="training-item">
+        <div>
+        <div class="training-title">${escapeHtml(training.title || training.training_name || 'Training')}</div>
+        <div class="training-sub">${escapeHtml(training.provider || training.issuer || '')}</div>
+        ${training.completion_date ? `<div class="training-sub">${escapeHtml(training.completion_date)}</div>` : ''}
+        </div>
+        <div style="text-align:right;">
+        <span class="badge ${completed ? 'badge-completed' : 'badge-progress'}">${escapeHtml(status)}</span>
+        ${training.points !== undefined ? `<div class="training-points">${escapeHtml(training.points)} points</div>` : ''}
+        </div>
+        </div>`;
+        }).join('');
+        }
+
+
+        function showFormMessage(elementId, message, type) {
+        const element = document.getElementById(elementId);
+        element.textContent = message;
+        element.className = `form-message ${type}`;
+        }
+
+        function renderSelfAssessment(kpis, savedAssessments = []) {
+        const container = document.getElementById('self-assessment-list');
+        if (!kpis.length) {
+        container.innerHTML = `<div class="empty-panel">
+        <div class="empty-illustration"><i class="fa-solid fa-clipboard-list"></i></div>
+        <div class="empty-title">No KPI template assigned yet</div>
+        <p class="empty-description">HR needs to create and assign a KPI template for your current position before you can complete your self-assessment.</p>
+        </div>`;
+        document.getElementById('submit-self-assessment').disabled = true;
+        return;
+        }
+
+        document.getElementById('submit-self-assessment').disabled = false;
+        const savedByTemplate = new Map(savedAssessments.map(item => [String(item.template_id), item]));
+        container.innerHTML = kpis.map(kpi => {
+        const saved = savedByTemplate.get(String(kpi.template_id)) || {};
+        const selectedRating = Number(saved.self_rating || 0);
+        return `<article class="assessment-row" data-template-id="${escapeHtml(kpi.template_id)}">
+        <div class="assessment-row-head">
+        <div>
+        <div class="assessment-row-title">${escapeHtml(kpi.name || kpi.kpi_name || 'KPI')}</div>
+        <div class="assessment-row-desc">${escapeHtml(kpi.description || 'Review your work against this performance area.')}</div>
+        </div>
+        <span class="assessment-weight">${Number(kpi.weight || 0)}% weight</span>
+        </div>
+        <div class="rating-options" role="radiogroup" aria-label="Self rating for ${escapeHtml(kpi.name || 'KPI')}">
+        ${[1,2,3,4,5].map(value => `
+        <label class="rating-option">
+        <input type="radio" name="self-rating-${escapeHtml(kpi.template_id)}" value="${value}" ${selectedRating === value ? 'checked' : ''}>
+        <span>${value}</span>
+        </label>`).join('')}
+        </div>
+        <div class="rating-hint">1 = Needs Improvement · 2 = Below Expectations · 3 = Meets Expectations · 4 = Exceeds Expectations · 5 = Excellent</div>
+        <label class="muted" for="self-comment-${escapeHtml(kpi.template_id)}">Your examples / comments</label>
+        <textarea id="self-comment-${escapeHtml(kpi.template_id)}" maxlength="2000" placeholder="Describe your work results, achievements or challenges...">${escapeHtml(saved.employee_comments || '')}</textarea>
+        </article>`;
+        }).join('');
+        }
+
+        async function loadSelfAssessments(staffId, kpis) {
+        try {
+        const result = await fetchJson(`${API_BASE}/self-assessments/${encodeURIComponent(staffId)}`);
+        const records = normalizeArray(result.assessments || result);
+        if (records.length && records[0].period) {
+        document.getElementById('self-assessment-period').value = records[0].period;
+        }
+        renderSelfAssessment(kpis, records);
+        } catch (error) {
+        console.warn('Could not load saved self-assessment:', error);
+        renderSelfAssessment(kpis, []);
+        }
+        }
+
+        async function submitSelfAssessment() {
+        const staffId = loggedInUser.staffId;
+        const period = document.getElementById('self-assessment-period').value.trim();
+        const rows = [...document.querySelectorAll('#self-assessment-list .assessment-row')];
+
+        if (!period) {
+        showFormMessage('self-assessment-message', 'Please enter the evaluation period.', 'error');
+        return;
+        }
+        if (!rows.length) {
+        showFormMessage('self-assessment-message', 'There are no KPIs available to assess.', 'error');
+        return;
+        }
+
+        const assessments = [];
+        for (const row of rows) {
+        const templateId = Number(row.dataset.templateId);
+        const selected = row.querySelector('input[type="radio"]:checked');
+        const comments = row.querySelector('textarea').value.trim();
+        if (!selected) {
+        showFormMessage('self-assessment-message', 'Please rate every assigned KPI before submitting.', 'error');
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+        }
+        assessments.push({
+        template_id: templateId,
+        self_rating: Number(selected.value),
+        employee_comments: comments
+        });
+        }
+
+        const button = document.getElementById('submit-self-assessment');
+        button.disabled = true;
+        button.textContent = 'Submitting...';
+        try {
+        const response = await fetch(`${API_BASE}/self-assessments/${encodeURIComponent(staffId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ period, assessments })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || data.message || `Submission failed (${response.status})`);
+        showFormMessage('self-assessment-message', 'Your self-assessment has been submitted to HR / your manager.', 'success');
+        } catch (error) {
+        showFormMessage('self-assessment-message', error.message, 'error');
+        } finally {
+        button.disabled = false;
+        button.textContent = 'Submit Self-Assessment';
+        }
+        }
+
+        async function loadEmployeeTrainingRecords(staffId) {
+        const container = document.getElementById('employee-training-records');
+        try {
+        const result = await fetchJson(`${API_BASE}/trainings/${encodeURIComponent(staffId)}`);
+        const records = normalizeArray(result.trainings || result);
+        if (!records.length) {
+        container.innerHTML = `<div class="empty-panel">
+        <div class="empty-illustration"><i class="fa-solid fa-award"></i></div>
+        <div class="empty-title">No training records yet</div>
+        <p class="empty-description">Your submitted courses and certificates will appear here.</p>
+        </div>`;
+        return;
+        }
+        container.innerHTML = records.map(record => `
+        <div class="training-record">
+        <div>
+        <div class="training-record-title">${escapeHtml(record.title || 'Training')}</div>
+        <div class="training-record-meta">${escapeHtml(record.provider || 'Provider not specified')} · ${escapeHtml(record.status || '')}</div>
+        <div class="training-record-meta">${escapeHtml(record.completion_date || '')}</div>
+        </div>
+        ${record.certificate_path ? `<a href="${escapeHtml(record.certificate_path)}" target="_blank" rel="noopener">View File <i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : '<span class="muted">No file</span>'}
+        </div>`).join('');
+        } catch (error) {
+        container.innerHTML = `<div class="error-state">Unable to load training records: ${escapeHtml(error.message)}</div>`;
+        }
+        }
+
+        document.getElementById('training-upload-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const staffId = loggedInUser.staffId;
+        const form = event.currentTarget;
+        const fileInput = document.getElementById('training-file');
+        if (fileInput.files[0] && fileInput.files[0].size > 5 * 1024 * 1024) {
+        showFormMessage('training-upload-message', 'The selected file exceeds 5 MB.', 'error');
+        return;
+        }
+
+        const formData = new FormData(form);
+        const button = document.getElementById('upload-training-button');
+        button.disabled = true;
+        button.textContent = 'Uploading...';
+        try {
+        const response = await fetch(`${API_BASE}/trainings/${encodeURIComponent(staffId)}/upload`, {
+        method: 'POST',
+        body: formData
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || data.message || `Upload failed (${response.status})`);
+        showFormMessage('training-upload-message', 'Training record submitted successfully.', 'success');
+        form.reset();
+        await loadEmployeeTrainingRecords(staffId);
+        } catch (error) {
+        showFormMessage('training-upload-message', error.message, 'error');
+        } finally {
+        button.disabled = false;
+        button.textContent = 'Submit Training Record';
+        }
+        });
+
+        async function loadPerformance() {
+        try {
+        const staffId = encodeURIComponent(loggedInUser.staffId);
+        // These endpoints must return position-specific KPI definitions and employee records.
+        const [employeeResult, performanceResult, trainingResult] = await Promise.all([
+        fetchJson(`${API_BASE}/profile/${staffId}`),
+        fetchJson(`${API_BASE}/performance/${staffId}`),
+        fetchJson(`${API_BASE}/trainings/${staffId}`).catch(() => [])
+        ]);
+
+        const employee = employeeResult.employee || employeeResult.user || employeeResult;
+        const performance = performanceResult.performance || performanceResult;
+        const kpis = normalizeArray(performance.kpis || performanceResult.kpis);
+        const trainings = normalizeArray(trainingResult.trainings || trainingResult);
+        const careerPath = normalizeArray(performance.career_path || performanceResult.career_path);
+        const tips = normalizeArray(performance.tips || performance.coach_tips || performanceResult.tips);
+
+        renderEmployeeContext(employee, performance);
+
+        const currentPosition = employee.position || performance.position || loggedInUser.position || 'Position not assigned';
+        document.getElementById('position-banner').hidden = false;
+        document.getElementById('position-pill').textContent = currentPosition;
+        document.getElementById('position-description').textContent =
+        `Your performance information is organised for the ${currentPosition} position. KPI items and scoring weights are loaded from the HR template.`;
+
+        document.getElementById('performance-status-grid').hidden = false;
+        document.getElementById('status-kpi-count').textContent = String(kpis.length);
+        document.getElementById('status-kpi-note').textContent = kpis.length
+        ? 'KPI items assigned to your position'
+        : 'No KPI template assigned yet';
+        document.getElementById('status-period').textContent = performance.period || 'Not started';
+        const hasScores = kpis.some(k => k.period || Number(k.score ?? k.actual_score ?? 0) > 0);
+        document.getElementById('status-review').textContent = kpis.length
+        ? (hasScores ? 'In progress' : 'Awaiting review')
+        : 'Pending setup';
+        document.getElementById('status-review-note').textContent = kpis.length
+        ? (hasScores ? 'Evaluation data is available' : 'Waiting for manager evaluation')
+        : 'Waiting for HR to assign KPIs';
+
+        renderKpis(kpis);
+        renderRadar(kpis);
+        renderTips(tips, kpis);
+        renderCareerPath(careerPath, employee, performance);
+        renderTrainings(trainings);
+        await Promise.all([
+        loadSelfAssessments(loggedInUser.staffId, kpis),
+        loadEmployeeTrainingRecords(loggedInUser.staffId)
+        ]);
+
+        const overall = performance.overall_score !== undefined && performance.overall_score !== null
+        ? Number(performance.overall_score)
+        : calculateOverall(kpis);
+        document.getElementById('overall-score').textContent =
+        overall === null || !Number.isFinite(overall) ? '—' : `${overall.toFixed(1)}%`;
+
+        document.getElementById('page-message').hidden = true;
+        document.getElementById('performance-content').hidden = false;
+        } catch (error) {
+        console.error('Load performance page error:', error);
+        showPageMessage(
+        `Unable to load performance data. ${error.message}. Please check that the backend API is running and returns position-based KPI data.`,
+        'error'
+        );
+        }
+        }
+
+        function logout() {
+        localStorage.removeItem('loggedInUser');
+        window.location.href = 'index.html';
+        }
+
+        loadPerformance();
+    </script>
+</body>
+</html>

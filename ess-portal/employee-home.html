@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Home - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 轮播图 Banner */
+        .banner-container { position: relative; width: 100%; height: 350px; border-radius: 16px; overflow: hidden; margin-bottom: 40px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        .banner-slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; opacity: 0; transition: opacity 1s ease-in-out; display: flex; flex-direction: column; justify-content: center; padding: 50px; color: white; }
+        .banner-slide.active { opacity: 1; }
+        .banner-slide::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to right, rgba(15,23,42,0.8), rgba(15,23,42,0.2)); z-index: 1; }
+        .banner-content { position: relative; z-index: 2; }
+        .banner-content h1 { font-size: 36px; margin-bottom: 10px; }
+        .banner-content p { font-size: 16px; opacity: 0.9; max-width: 500px; }
+
+        /* 选项网格 (App Grid) */
+        .grid-title { font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 20px; }
+        .app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .app-card { background: white; border-radius: 16px; padding: 30px 20px; text-align: center; border: 1px solid #e2e8f0; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .app-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.05); border-color: #c7d2fe; }
+        .app-icon { width: 60px; height: 60px; border-radius: 16px; display: flex; justify-content: center; align-items: center; font-size: 24px; margin-bottom: 15px; }
+        .app-title { font-size: 15px; font-weight: 600; color: #1e293b; }
+        .app-desc { font-size: 12px; color: #64748b; margin-top: 5px; }
+    </style>
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+
+    <aside class="sidebar" data-portal="employee" data-active="employee-home.html"></aside>
+    <script src="sidebar.js"></script>
+    <script defer src="home-widgets.js"></script>
+
+    <div class="main-wrapper">
+        <header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+        <section class="content-area">
+            <div class="banner-container">
+            <div class="banner-slide active" style="background-image: url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80');">
+                <div class="banner-content">
+                    <h1>Welcome back!</h1>
+                    <p>Empowering your daily work. Manage your leaves, check payslips, and track your performance all in one place.</p>
+                </div>
+            </div>
+            <div class="banner-slide" style="background-image: url('https://images.unsplash.com/photo-1552664730-d307ca884978?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80');">
+                <div class="banner-content">
+                    <h1>Team Collaboration</h1>
+                    <p>Great things in business are never done by one person; they're done by a team of people.</p>
+                </div>
+            </div>
+            <div class="banner-slide" style="background-image: url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80');">
+                <div class="banner-content">
+                    <h1>Focus & Productivity</h1>
+                    <p>Track your KPIs and keep growing. Your personal workspace is just a click away.</p>
+                </div>
+            </div>
+        </div>
+
+            <h2 class="grid-title">My Workspace</h2>
+        <div class="app-grid">
+            <a href="profile.html" class="app-card">
+                <div class="app-icon" style="background: #e0e7ff; color: #4f46e5;"><i class="fa-regular fa-user"></i></div>
+                <div class="app-title">My Profile</div>
+                <div class="app-desc">Manage your info</div>
+            </a>
+            <a href="leave.html" class="app-card">
+                <div class="app-icon" style="background: #dcfce7; color: #16a34a;"><i class="fa-regular fa-calendar-xmark"></i></div>
+                <div class="app-title">My Leaves</div>
+                <div class="app-desc">Apply & track balance</div>
+            </a>
+            <a href="attendance.html" class="app-card">
+                <div class="app-icon" style="background: #fef9c3; color: #ca8a04;"><i class="fa-regular fa-clock"></i></div>
+                <div class="app-title">My Attendance</div>
+                <div class="app-desc">Clock in & view history</div>
+            </a>
+            <a href="payslips.html" class="app-card">
+                <div class="app-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fa-regular fa-file-lines"></i></div>
+                <div class="app-title">My Payslips</div>
+                <div class="app-desc">Download salary slips</div>
+            </a>
+            <a href="performance.html" class="app-card">
+                <div class="app-icon" style="background: #fae8ff; color: #c026d3;"><i class="fa-regular fa-chart-bar"></i></div>
+                <div class="app-title">My Performance</div>
+                <div class="app-desc">KPIs & career growth</div>
+            </a>
+            <a href="sentiment.html" class="app-card">
+                <div class="app-icon" style="background: #ffedd5; color: #ea580c;"><i class="fa-regular fa-face-smile"></i></div>
+                <div class="app-title">Sentiment Pulse</div>
+                <div class="app-desc">Weekly mood check-in</div>
+            </a>
+            <a href="policy.html" class="app-card">
+                <div class="app-icon" style="background: #f3e8ff; color: #9333ea;"><i class="fa-solid fa-robot"></i></div>
+                <div class="app-title">Policy Q&A Bot</div>
+                <div class="app-desc">Ask HR questions</div>
+            </a>
+            <a href="settings.html" class="app-card">
+                <div class="app-icon" style="background: #f1f5f9; color: #475569;"><i class="fa-solid fa-gear"></i></div>
+                <div class="app-title">Settings</div>
+                <div class="app-desc">System preferences</div>
+            </a>
+        </div>
+        </section>
+    </div>
+
+    <script>
+        const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser'));
+        if (!loggedInUser) window.location.href = "index.html";
+
+        // 自动轮播图
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.banner-slide');
+        if (slides.length > 1) setInterval(() => {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }, 4000);
+
+        function logout() { localStorage.removeItem('loggedInUser'); window.location.href = "index.html"; }
+    </script>
+</body>
+</html>

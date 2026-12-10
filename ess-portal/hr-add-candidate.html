@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Candidate - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr" data-active="hr-recruitment.html"></aside>
+<script src="sidebar.js"></script>
+
+<main class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-header">
+            <div>
+                <h1>Add New Candidate</h1>
+                <p class="muted">Enter the candidate's details manually to add them to the recruitment list.</p>
+            </div>
+            <a href="hr-recruitment.html" class="btn"><i class="fa-solid fa-arrow-left"></i> Back to List</a>
+        </div>
+
+        <form id="add-candidate-form" class="panel" style="max-width:860px">
+            <div class="form-grid">
+                <div class="form-group"><label for="c-name">Full Name</label><input id="c-name" type="text" name="name" required placeholder="e.g. John Doe"></div>
+                <div class="form-group"><label for="c-email">Email Address</label><input id="c-email" type="email" name="email" required placeholder="john@example.com"></div>
+                <div class="form-group"><label for="c-phone">Phone Number</label><input id="c-phone" type="text" name="phone" required placeholder="+60 12-345 6789"></div>
+                <div class="form-group"><label for="c-location">Location (City/State)</label><input id="c-location" type="text" name="location" required placeholder="e.g. Kuala Lumpur"></div>
+                <div class="form-group"><label for="c-position">Position Applied For</label><select id="c-position" name="position" required>
+                    <option value="" disabled selected hidden>Select a role...</option>
+                <option value="Accounts Executive">Accounts Executive</option>
+                <option value="Admin Clerk">Admin Clerk</option>
+                <option value="Delivery Assistant">Delivery Assistant</option>
+                <option value="Delivery Driver">Delivery Driver</option>
+                <option value="Forklift Operator">Forklift Operator</option>
+                <option value="HR Admin Clerk">HR Admin Clerk</option>
+                <option value="Machine Operator">Machine Operator</option>
+                <option value="Production Operator">Production Operator</option>
+                <option value="Purchasing Executive">Purchasing Executive</option>
+                <option value="QC Inspector">QC Inspector</option>
+                <option value="Sales Coordinator">Sales Coordinator</option>
+                <option value="Sales Executive">Sales Executive</option>
+                <option value="Storekeeper">Storekeeper</option>
+                <option value="Warehouse Assistant">Warehouse Assistant</option>
+                </select></div>
+                <div class="form-group"><label for="c-exp">Years of Experience</label><input id="c-exp" type="number" name="experience" min="0" max="50" step="1" required placeholder="e.g. 3"></div>
+            </div>
+
+            <div class="form-group" style="margin-top:16px">
+                <label>Skills (select all that apply)</label>
+                <div class="skills-container">
+                <input type="checkbox" id="s1" name="skills" value="5S / Lean" class="skill-checkbox"><label for="s1" class="skill-label">5S / Lean</label>
+                <input type="checkbox" id="s2" name="skills" value="AutoCount / SQL Accounting" class="skill-checkbox"><label for="s2" class="skill-label">AutoCount / SQL Accounting</label>
+                <input type="checkbox" id="s3" name="skills" value="Bookkeeping" class="skill-checkbox"><label for="s3" class="skill-label">Bookkeeping</label>
+                <input type="checkbox" id="s4" name="skills" value="Communication" class="skill-checkbox"><label for="s4" class="skill-label">Communication</label>
+                <input type="checkbox" id="s5" name="skills" value="Customer Service" class="skill-checkbox"><label for="s5" class="skill-label">Customer Service</label>
+                <input type="checkbox" id="s6" name="skills" value="Data Entry" class="skill-checkbox"><label for="s6" class="skill-label">Data Entry</label>
+                <input type="checkbox" id="s7" name="skills" value="Forklift License" class="skill-checkbox"><label for="s7" class="skill-label">Forklift License</label>
+                <input type="checkbox" id="s8" name="skills" value="GDL (Goods Driving Licence)" class="skill-checkbox"><label for="s8" class="skill-label">GDL (Goods Driving Licence)</label>
+                <input type="checkbox" id="s9" name="skills" value="HR Administration" class="skill-checkbox"><label for="s9" class="skill-label">HR Administration</label>
+                <input type="checkbox" id="s10" name="skills" value="Inventory Management" class="skill-checkbox"><label for="s10" class="skill-label">Inventory Management</label>
+                <input type="checkbox" id="s11" name="skills" value="Machine Operation" class="skill-checkbox"><label for="s11" class="skill-label">Machine Operation</label>
+                <input type="checkbox" id="s12" name="skills" value="Microsoft Excel" class="skill-checkbox"><label for="s12" class="skill-label">Microsoft Excel</label>
+                <input type="checkbox" id="s13" name="skills" value="OSH Awareness" class="skill-checkbox"><label for="s13" class="skill-label">OSH Awareness</label>
+                <input type="checkbox" id="s14" name="skills" value="Order Processing" class="skill-checkbox"><label for="s14" class="skill-label">Order Processing</label>
+                <input type="checkbox" id="s15" name="skills" value="Procurement" class="skill-checkbox"><label for="s15" class="skill-label">Procurement</label>
+                <input type="checkbox" id="s16" name="skills" value="Quality Inspection (QC)" class="skill-checkbox"><label for="s16" class="skill-label">Quality Inspection (QC)</label>
+                <input type="checkbox" id="s17" name="skills" value="Sales & Negotiation" class="skill-checkbox"><label for="s17" class="skill-label">Sales & Negotiation</label>
+                <input type="checkbox" id="s18" name="skills" value="Stock Taking" class="skill-checkbox"><label for="s18" class="skill-label">Stock Taking</label>
+                <input type="checkbox" id="s19" name="skills" value="Valid Driving Licence" class="skill-checkbox"><label for="s19" class="skill-label">Valid Driving Licence</label>
+                </div>
+            </div>
+
+            <div class="form-group" style="max-width:260px">
+                <label for="c-score">Match Score (initial prediction, 0-100)</label>
+                <input id="c-score" type="number" name="matchScore" min="0" max="100" required placeholder="e.g. 85">
+            </div>
+
+            <div style="display:flex;gap:12px;margin-top:22px">
+                <button type="submit" class="btn btn-primary" id="save-btn">Save Candidate</button>
+                <a href="hr-recruitment.html" class="btn">Cancel</a>
+            </div>
+            <p id="form-error" class="message error" style="display:none;margin-top:16px"></p>
+        </form>
+    </section>
+</main>
+
+<script>
+    if (!localStorage.getItem('loggedInUser')) window.location.href = 'index.html';
+    function logout() { localStorage.removeItem('loggedInUser'); window.location.href = 'index.html'; }
+
+    const form = document.getElementById('add-candidate-form');
+    const errBox = document.getElementById('form-error');
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errBox.style.display = 'none';
+        const fd = new FormData(form);
+        const payload = Object.fromEntries(fd.entries());
+        // 后端把 skills 当作一个字符串保存，所以这里用逗号拼成一个字符串
+        payload.skills = fd.getAll('skills').join(', ');
+        const btn = document.getElementById('save-btn');
+        btn.disabled = true; btn.textContent = 'Saving...';
+        try {
+            const res = await fetch(PH_ORIGIN + '/api/hr/add-candidate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || data.error) throw new Error(data.error || 'Could not save candidate.');
+            window.location.href = 'hr-recruitment.html';
+        } catch (err) {
+            errBox.textContent = err.message === 'Failed to fetch' ? 'Cannot reach the server. Make sure the backend is running.' : err.message;
+            errBox.style.display = 'block';
+            btn.disabled = false; btn.textContent = 'Save Candidate';
+        }
+    });
+</script>
+</body>
+</html>

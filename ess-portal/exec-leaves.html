@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Team Leave - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="executive" data-active="exec-leaves.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Team Leave</h1><p id="sub">Approve or reject leave for your team. Decisions sync to HR instantly.</p></div></div>
+        <div class="tabs" id="tabs">
+            <button class="active" data-s="pending">Pending</button>
+            <button data-s="approved">Approved</button>
+            <button data-s="rejected">Rejected</button>
+            <button data-s="">All</button>
+        </div>
+        <div class="card table-container" style="padding:0;overflow:auto"><table>
+            <thead><tr><th>Employee</th><th>Type</th><th>Duration</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="rows"><tr><td colspan="6"><div class="loading-message">Loading…</div></td></tr></tbody></table></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['executive', 'director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const denied = m => `<div class="empty"><i class="fa-solid fa-lock" style="color:#ef4444"></i> ${esc(m)}</div>`;
+
+let status = 'pending';
+async function load() {
+    $('rows').innerHTML = '<tr><td colspan="6"><div class="loading-message">Loading…</div></td></tr>';
+    try {
+        const d = await PHX.api('/api/exec/leaves' + (status ? '?status=' + status : ''));
+        $('rows').innerHTML = d.leaves.length ? d.leaves.map(l => {
+            const pend = String(l.status).toLowerCase() === 'pending';
+            const act = pend ? (d.canApprove
+                ? `<button class="btn btn-ok btn-sm" data-id="${l.id}" data-d="Approved">Approve</button> <button class="btn btn-danger btn-sm" data-id="${l.id}" data-d="Rejected">Reject</button>`
+                : '<span class="pill">View only</span>') : '<span style="color:#94a3b8">-</span>';
+            return `<tr><td><b>${esc(l.name)}</b><div style="font-size:12px;color:var(--ph-muted)">${esc(l.department || '-')}</div></td>
+                <td>${esc(l.leave_type)}</td><td>${esc(PHX.fmtDate(l.start_date))} → ${esc(PHX.fmtDate(l.end_date))} <span style="color:var(--ph-muted)">(${Number(l.days)}d)</span></td>
+                <td>${esc(l.reason || '-')}</td>
+                <td>${PHX.statusPill(l.status)}${l.approved_by ? `<div style="font-size:11px;color:var(--ph-muted);margin-top:4px">by ${esc(l.approver_name || l.approved_by)}</div>` : ''}</td>
+                <td>${act}</td></tr>`;
+        }).join('') : '<tr><td colspan="6"><div class="empty">No requests here.</div></td></tr>';
+    } catch (e) { $('rows').innerHTML = `<tr><td colspan="6">${e.status === 403 ? denied(e.message) : `<div class="empty">${esc(e.message)}</div>`}</td></tr>`; }
+}
+$('rows').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    const ok = await uiConfirm(`${b.dataset.d === 'Approved' ? 'Approve' : 'Reject'} this leave request? The employee will be notified and HR will see your decision.`,
+        { title: b.dataset.d === 'Approved' ? 'Approve leave' : 'Reject leave', okText: b.dataset.d === 'Approved' ? 'Approve' : 'Reject', danger: b.dataset.d === 'Rejected' });
+    if (!ok) return;
+    b.disabled = true;
+    try { const d = await PHX.api('/api/exec/leaves/' + b.dataset.id, { method: 'PUT', body: { status: b.dataset.d } }); PHX.toast(d.message || 'Saved.'); }
+    catch (er) { PHX.toast(er.message, 'error'); }
+    load();
+});
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b)); status = b.dataset.s; load(); });
+load();
+
+}
+</script>
+</body>
+</html>

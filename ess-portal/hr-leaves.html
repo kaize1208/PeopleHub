@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Leave Management - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Keep the page fixed; only the main content area scrolls */
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            height: 100vh;
+            padding: 40px 50px;
+            max-width: 1400px;
+            background: #f8fafc;
+            overflow-y: auto;
+            overflow-x: hidden;
+            box-sizing: border-box;
+        }
+
+            .main-content::-webkit-scrollbar,
+            .sidebar::-webkit-scrollbar {
+                width: 8px;
+            }
+
+            .main-content::-webkit-scrollbar-thumb,
+            .sidebar::-webkit-scrollbar-thumb {
+                background: #cbd5e1;
+                border-radius: 10px;
+            }
+
+            .main-content::-webkit-scrollbar-track,
+            .sidebar::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 24px 18px;
+            }
+        }
+
+        /* 顶部统计卡片 */
+        .stats-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+        }
+
+        .stat-info h3 {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .stat-info .value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        /* AI 智能提示框 */
+        .ai-box {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .ai-insight {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            gap: 10px;
+            font-size: 13px;
+            align-items: flex-start;
+        }
+
+        .ai-yellow {
+            background: #fffbeb;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .ai-green {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .ai-blue {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+        }
+
+        /* 表格样式 */
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            overflow-x: auto;
+        }
+
+            .table-container table {
+                min-width: 850px;
+            }
+
+        .empty-state {
+            text-align: center;
+            color: #94a3b8;
+            padding: 28px 16px;
+        }
+
+        .page-error {
+            color: #b91c1c;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin: 12px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 15px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        td {
+            padding: 15px 20px;
+            font-size: 14px;
+            color: #1e293b;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        /* 状态标签 */
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+
+        .status-approved {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* 操作按钮 (打勾/打叉) */
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-right: 10px;
+        }
+
+        .btn-approve {
+            color: #22c55e;
+        }
+
+            .btn-approve:hover {
+                color: #16a34a;
+                transform: scale(1.2);
+            }
+
+        .btn-reject {
+            color: #ef4444;
+        }
+
+            .btn-reject:hover {
+                color: #dc2626;
+                transform: scale(1.2);
+            }
+
+        /* Custom leave approval confirmation modal */
+        .leave-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, .48);
+            backdrop-filter: blur(3px);
+        }
+
+            .leave-modal-backdrop.show {
+                display: flex;
+            }
+
+        .leave-modal {
+            width: min(100%, 440px);
+            background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, .25);
+            overflow: hidden;
+            animation: leaveModalIn .18s ease-out;
+        }
+
+        @keyframes leaveModalIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .leave-modal-top {
+            padding: 25px 26px 14px;
+            text-align: center;
+        }
+
+        .leave-modal-icon {
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 14px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+            .leave-modal-icon.approve {
+                color: #15803d;
+                background: #dcfce7;
+            }
+
+            .leave-modal-icon.reject {
+                color: #dc2626;
+                background: #fee2e2;
+            }
+
+        .leave-modal-top h2 {
+            margin: 0 0 8px;
+            color: #0f172a;
+            font-size: 20px;
+        }
+
+        .leave-modal-top p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.55;
+        }
+
+        .leave-modal-details {
+            margin: 8px 26px 22px;
+            padding: 13px 15px;
+            border-radius: 11px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .leave-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 16px 26px 22px;
+        }
+
+        .leave-modal-btn {
+            border: 0;
+            border-radius: 9px;
+            padding: 10px 17px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .15s ease;
+        }
+
+            .leave-modal-btn:disabled {
+                opacity: .6;
+                cursor: wait;
+            }
+
+        .leave-modal-cancel {
+            color: #475569;
+            background: #f1f5f9;
+        }
+
+            .leave-modal-cancel:hover {
+                background: #e2e8f0;
+            }
+
+        .leave-modal-confirm.approve {
+            color: #fff;
+            background: #16a34a;
+        }
+
+            .leave-modal-confirm.approve:hover {
+                background: #15803d;
+            }
+
+        .leave-modal-confirm.reject {
+            color: #fff;
+            background: #dc2626;
+        }
+
+            .leave-modal-confirm.reject:hover {
+                background: #b91c1c;
+            }
+
+        @media (max-width: 480px) {
+            .leave-modal-actions {
+                flex-direction: column-reverse;
+            }
+
+            .leave-modal-btn {
+                width: 100%;
+            }
+        }
+
+        /* Standard PeopleHub HR shell - aligned with Dashboard, Profile and Payroll */
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        body {
+            display: flex;
+            background: #f8fafc;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            height: 100vh;
+            background: #0f172a;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            flex-shrink: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 20px;
+            margin-bottom: 20px;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            border-radius: 10px;
+            background: #3b82f6;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .sidebar-title h2 {
+            margin: 0;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .sidebar-title p {
+            margin: 0;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .sidebar-section-title {
+            margin: 15px 25px 5px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 2px 10px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 14px;
+            transition: all .2s ease;
+        }
+
+            .sidebar a i {
+                width: 18px;
+                flex-shrink: 0;
+                font-size: 16px;
+            }
+
+            .sidebar a:hover {
+                color: #fff;
+                background: rgba(255,255,255,.05);
+            }
+
+            .sidebar a.active {
+                color: #93c5fd;
+                background: rgba(255,255,255,.1);
+                font-weight: 600;
+            }
+
+                .sidebar a.active i {
+                    color: #93c5fd;
+                }
+
+        .main-wrapper {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .top-header {
+            height: 68px;
+            min-height: 68px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 30px;
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .logout {
+            min-height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            background: #fef2f2;
+            color: #ef4444;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+            .logout:hover {
+                background: #fee2e2;
+            }
+
+        .content-area {
+            flex: 1;
+            min-height: 0;
+            min-width: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 32px 46px;
+            scrollbar-gutter: stable;
+        }
+
+        .main-content {
+            width: 100%;
+            max-width: none;
+            height: auto;
+            min-height: 0;
+            padding: 0;
+            margin: 0;
+            background: transparent;
+            overflow: visible;
+            display: block;
+        }
+
+        .page-title {
+            margin: 0 0 5px;
+            color: #0f172a;
+            font-size: 24px;
+            line-height: 1.3;
+            font-weight: 700;
+        }
+
+        .page-subtitle {
+            margin: 0 0 28px;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .stats-grid-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .table-container {
+            max-width: 100%;
+        }
+
+            .table-container table {
+                min-width: 850px;
+            }
+
+            .table-container thead th {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+            }
+
+        @media (max-width: 1100px) {
+            .content-area {
+                padding: 26px 24px;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .sidebar {
+                width: 190px;
+                min-width: 190px;
+            }
+
+            .top-header {
+                padding: 0 16px;
+            }
+
+            .content-area {
+                padding: 20px 16px;
+            }
+
+            .stats-grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+    <!-- Standard PeopleHub HR Navigation -->
+    <aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+    <div class="main-wrapper">
+        <header class="top-header">
+            <a class="logout" href="#" onclick="logout(); return false;">
+                <i class="fa-solid fa-right-from-bracket"></i> Logout
+            </a>
+        </header>
+        <main class="content-area">
+            <div class="main-content">
+                <h1 class="page-title">Leave Management</h1>
+                <p class="page-subtitle" id="pending-subtitle">Loading requests...</p>
+
+                <!-- 顶部 3 个统计卡片 -->
+                <div class="stats-grid-3">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #fffbeb; color: #f59e0b;"><i class="fa-regular fa-calendar"></i></div>
+                        <div class="stat-info">
+                            <h3>Pending</h3>
+                            <div class="value" id="stat-pending">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #f0fdf4; color: #22c55e;"><i class="fa-solid fa-check"></i></div>
+                        <div class="stat-info">
+                            <h3>Approved</h3>
+                            <div class="value" id="stat-approved">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #fef2f2; color: #ef4444;"><i class="fa-solid fa-xmark"></i></div>
+                        <div class="stat-info">
+                            <h3>Rejected</h3>
+                            <div class="value" id="stat-rejected">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic leave insights generated from actual database records -->
+                <div class="ai-box">
+                    <h3 style="font-size: 15px; color: #0f172a; margin-bottom: 8px;">
+                        <i class="fa-solid fa-wand-magic-sparkles" style="color: #4f46e5;"></i>
+                        Smart Leave Planner
+                    </h3>
+                    <p style="font-size: 13px; color: #64748b; margin-bottom: 15px;">
+                        Leave overlap and department review based on current database records
+                    </p>
+                    <div id="leave-insights">
+                        <div class="ai-insight ai-blue" style="margin-bottom: 0;">
+                            <i class="fa-solid fa-circle-notch fa-spin" style="margin-top: 2px;"></i>
+                            <div>Loading leave insights...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 请假申请表格 -->
+                <div class="table-container">
+                    <div style="padding: 20px; border-bottom: 1px solid #e2e8f0;">
+                        <h3 style="margin: 0; font-size: 16px; color: #0f172a;">Leave Requests</h3>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Type</th>
+                                <th>Duration</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leave-table-body">
+                            <!-- 动态渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+
+    <!-- Custom confirmation popup -->
+    <div class="leave-modal-backdrop" id="leave-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="leave-modal-title" onclick="handleLeaveModalBackdrop(event)">
+        <div class="leave-modal">
+            <div class="leave-modal-top">
+                <div class="leave-modal-icon approve" id="leave-modal-icon"><i class="fa-solid fa-check"></i></div>
+                <h2 id="leave-modal-title">Approve leave request?</h2>
+                <p id="leave-modal-message">Please confirm your decision before updating this leave request.</p>
+            </div>
+            <div class="leave-modal-details" id="leave-modal-details"></div>
+            <div class="leave-modal-actions">
+                <button type="button" class="leave-modal-btn leave-modal-cancel" id="leave-modal-cancel" onclick="closeLeaveConfirm()">Cancel</button>
+                <button type="button" class="leave-modal-btn leave-modal-confirm approve" id="leave-modal-confirm" onclick="confirmLeaveAction()">Confirm Approval</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = PH_ORIGIN + '/api';
+        const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+
+        if (!loggedInUser) window.location.href = 'index.html';
+
+        let leaveRecords = [];
+
+        function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+        })[character]);
+        }
+
+        function formatDate(value) {
+        if (!value) return '-';
+        const dateText = String(value).split('T')[0];
+        const parts = dateText.split('-');
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateText;
+        }
+
+        function datesOverlap(startA, endA, startB, endB) {
+        return startA <= endB && startB <= endA;
+        }
+
+        // These insights are calculated from actual leave rows returned by the backend.
+        // They are rule-based review hints, not generated AI predictions.
+        function renderInsights(records) {
+        const container = document.getElementById('leave-insights');
+        const pending = records.filter(item => String(item.status).toLowerCase() === 'pending');
+        const insights = [];
+
+        pending.forEach(request => {
+        const department = String(request.department || '').trim();
+        const conflicts = records.filter(other => {
+        if (Number(other.id) === Number(request.id)) return false;
+        const otherStatus = String(other.status || '').toLowerCase();
+        if (!['approved', 'pending'].includes(otherStatus)) return false;
+        if (!department || department.toLowerCase() !== String(other.department || '').trim().toLowerCase()) return false;
+
+        return datesOverlap(
+        String(request.start_date).split('T')[0],
+        String(request.end_date).split('T')[0],
+        String(other.start_date).split('T')[0],
+        String(other.end_date).split('T')[0]
+        );
+        });
+
+        if (conflicts.length) {
+        const names = [...new Set(conflicts.map(item => item.name).filter(Boolean))];
+        insights.push({
+        type: 'yellow',
+        icon: 'fa-triangle-exclamation',
+        text: `${request.name || request.staff_id} (${department}) has a pending leave request from ${formatDate(request.start_date)} to ${formatDate(request.end_date)}. The dates overlap with ${names.length ? names.join(', ') : `${conflicts.length} other request(s)`} in the same department. Review coverage before approval.`
+        });
+        }
+        });
+
+        const departmentCounts = {};
+        pending.forEach(item => {
+        const department = String(item.department || 'Unassigned').trim() || 'Unassigned';
+        departmentCounts[department] = (departmentCounts[department] || 0) + 1;
+        });
+
+        Object.entries(departmentCounts)
+        .filter(([, count]) => count > 1)
+        .forEach(([department, count]) => {
+        insights.push({
+        type: 'blue',
+        icon: 'fa-people-group',
+        text: `${department} has ${count} pending leave requests. Review the requested dates together to plan staff coverage.`
+        });
+        });
+
+        if (!pending.length) {
+        insights.push({
+        type: 'green',
+        icon: 'fa-circle-check',
+        text: records.length
+        ? 'There are currently no pending leave requests.'
+        : 'No leave records are available yet. Insights will appear when employees submit leave applications.'
+        });
+        } else if (!insights.length) {
+        insights.push({
+        type: 'green',
+        icon: 'fa-circle-check',
+        text: `There are ${pending.length} pending leave request(s). No overlapping leave requests in the same department were found in the current records. Please still review operational requirements before approval.`
+        });
+        }
+
+        container.innerHTML = insights.slice(0, 6).map(item => `
+        <div class="ai-insight ai-${item.type}">
+        <i class="fa-solid ${item.icon}" style="margin-top: 2px;"></i>
+        <div>${escapeHtml(item.text)}</div>
+        </div>
+        `).join('');
+        }
+
+        function renderLeaveRows(data) {
+        const tbody = document.getElementById('leave-table-body');
+        tbody.innerHTML = '';
+
+        let pendingCount = 0;
+        let approvedCount = 0;
+        let rejectedCount = 0;
+
+        if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No leave requests found.</td></tr>';
+        }
+
+        data.forEach(leave => {
+        const status = String(leave.status || 'Pending');
+        const normalStatus = status.toLowerCase();
+
+        if (normalStatus === 'pending') pendingCount++;
+        if (normalStatus === 'approved') approvedCount++;
+        if (normalStatus === 'rejected') rejectedCount++;
+
+        let badgeClass = 'status-pending';
+        if (normalStatus === 'approved') badgeClass = 'status-approved';
+        if (normalStatus === 'rejected') badgeClass = 'status-rejected';
+
+        const actions = normalStatus === 'pending'
+        ? `<button class="action-btn btn-approve" onclick="openLeaveConfirm(${Number(leave.id)}, 'Approved')" title="Approve"><i class="fa-solid fa-check"></i></button>
+        <button class="action-btn btn-reject" onclick="openLeaveConfirm(${Number(leave.id)}, 'Rejected')" title="Reject"><i class="fa-solid fa-xmark"></i></button>`
+        : '<span style="color:#94a3b8;">No action</span>';
+
+        tbody.innerHTML += `
+        <tr>
+        <td>
+        <div style="font-weight:600;">${escapeHtml(leave.name || leave.staff_id || 'Unknown employee')}</div>
+        <div style="font-size:12px;color:#64748b;">${escapeHtml(leave.department || 'Unassigned')}</div>
+        </td>
+        <td>${escapeHtml(leave.leave_type || '-')}</td>
+        <td>${escapeHtml(formatDate(leave.start_date))} &rarr; ${escapeHtml(formatDate(leave.end_date))}
+        <span style="color:#64748b;">(${Number(leave.days || 0)}d)</span>
+        </td>
+        <td>${escapeHtml(leave.reason || '-')}</td>
+        <td><span class="status-badge ${badgeClass}">${escapeHtml(status)}</span>${leave.exec_approved_by && normalStatus === 'pending' ? `<div style="font-size:11px;color:#b45309;margin-top:4px;font-weight:600;">Recommended by ${escapeHtml(leave.exec_approver_name || leave.exec_approved_by)}${leave.exec_note ? ': ' + escapeHtml(leave.exec_note) : ''}</div>` : ''}${leave.applicant_role && leave.applicant_role !== 'employee' && normalStatus === 'pending' ? `<div style="font-size:11px;color:#4338ca;margin-top:4px;">${escapeHtml(leave.applicant_role)} leave</div>` : ''}${leave.approved_by ? `<div style="font-size:11px;color:#64748b;margin-top:4px;">by ${escapeHtml(leave.approver_name || leave.approved_by)}${leave.approved_role && leave.approved_role !== 'hr' ? ' (' + escapeHtml(leave.approved_role) + ')' : ''}</div>` : ''}</td>
+        <td>${actions}</td>
+        </tr>`;
+        });
+
+        document.getElementById('stat-pending').innerText = pendingCount;
+        document.getElementById('stat-approved').innerText = approvedCount;
+        document.getElementById('stat-rejected').innerText = rejectedCount;
+        document.getElementById('pending-subtitle').innerText = `${pendingCount} request(s) pending approval`;
+        }
+
+        async function loadLeaves() {
+        const tbody = document.getElementById('leave-table-body');
+        document.getElementById('pending-subtitle').innerText = 'Loading leave requests...';
+
+        try {
+        const response = await fetch(`${API_BASE}/hr/leaves`);
+        const result = await response.json();
+
+        if (!response.ok) {
+        throw new Error(result.error || result.message || 'Unable to load leave requests.');
+        }
+
+        const records = Array.isArray(result)
+        ? result
+        : (Array.isArray(result.leaves) ? result.leaves : []);
+
+        leaveRecords = records;
+        renderLeaveRows(leaveRecords);
+        renderInsights(leaveRecords);
+        } catch (error) {
+        console.error('Load leave requests error:', error);
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Unable to load leave requests: ${escapeHtml(error.message)}</td></tr>`;
+        document.getElementById('pending-subtitle').innerText = 'Unable to load leave requests.';
+        document.getElementById('leave-insights').innerHTML =
+        `<div class="page-error">${escapeHtml(error.message)}</div>`;
+        }
+        }
+
+        let pendingLeaveAction = null;
+
+        function openLeaveConfirm(id, status) {
+        const leave = leaveRecords.find(item => Number(item.id) === Number(id));
+        if (!leave || !Number.isInteger(Number(id)) || Number(id) <= 0) return;
+
+        pendingLeaveAction = { id: Number(id), status };
+        const isApprove = status === 'Approved';
+        const icon = document.getElementById('leave-modal-icon');
+        const confirmButton = document.getElementById('leave-modal-confirm');
+
+        icon.className = `leave-modal-icon ${isApprove ? 'approve' : 'reject'}`;
+        icon.innerHTML = isApprove
+        ? '<i class="fa-solid fa-check"></i>'
+        : '<i class="fa-solid fa-xmark"></i>';
+        document.getElementById('leave-modal-title').textContent = isApprove
+        ? 'Approve leave request?'
+        : 'Reject leave request?';
+        document.getElementById('leave-modal-message').textContent = isApprove
+        ? 'You are about to approve this leave application. Please review the details before confirming.'
+        : 'You are about to reject this leave application. The employee will see the updated status.';
+        document.getElementById('leave-modal-details').innerHTML = `
+        <div><strong>Employee:</strong> ${escapeHtml(leave.name || leave.staff_id || 'Unknown employee')}</div>
+        <div><strong>Leave type:</strong> ${escapeHtml(leave.leave_type || '-')}</div>
+        <div><strong>Duration:</strong> ${escapeHtml(formatDate(leave.start_date))} – ${escapeHtml(formatDate(leave.end_date))} (${Number(leave.days || 0)} day(s))</div>
+        <div><strong>Department:</strong> ${escapeHtml(leave.department || 'Unassigned')}</div>
+        `;
+        confirmButton.className = `leave-modal-btn leave-modal-confirm ${isApprove ? 'approve' : 'reject'}`;
+        confirmButton.innerHTML = isApprove
+        ? '<i class="fa-solid fa-check"></i> Confirm Approval'
+        : '<i class="fa-solid fa-xmark"></i> Confirm Rejection';
+        confirmButton.disabled = false;
+        document.getElementById('leave-modal-cancel').disabled = false;
+        document.getElementById('leave-confirm-modal').classList.add('show');
+        document.body.style.overflow = 'hidden';
+        confirmButton.focus();
+        }
+
+        function closeLeaveConfirm() {
+        document.getElementById('leave-confirm-modal').classList.remove('show');
+        document.body.style.overflow = '';
+        pendingLeaveAction = null;
+        }
+
+        function handleLeaveModalBackdrop(event) {
+        if (event.target.id === 'leave-confirm-modal') closeLeaveConfirm();
+        }
+
+        async function confirmLeaveAction() {
+        if (!pendingLeaveAction) return;
+        const action = { ...pendingLeaveAction };
+        const confirmButton = document.getElementById('leave-modal-confirm');
+        confirmButton.disabled = true;
+        document.getElementById('leave-modal-cancel').disabled = true;
+        confirmButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Updating...';
+        await updateLeaveStatus(action.id, action.status);
+        }
+
+        document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && document.getElementById('leave-confirm-modal').classList.contains('show')) {
+        closeLeaveConfirm();
+        }
+        });
+
+        async function updateLeaveStatus(id, status) {
+        if (!Number.isInteger(id) || id <= 0) return;
+
+        try {
+        const response = await fetch(`${API_BASE}/hr/leaves/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, decided_by: (JSON.parse(localStorage.getItem('loggedInUser') || '{}') || {}).staffId || null })
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+        throw new Error(result.error || result.message || 'Unable to update leave status.');
+        }
+
+        closeLeaveConfirm();
+        await loadLeaves();
+        showMessage(result.message || `Leave request ${status.toLowerCase()} successfully.`, 'success');
+        } catch (error) {
+        console.error('Update leave status error:', error);
+        const confirmButton = document.getElementById('leave-modal-confirm');
+        confirmButton.disabled = false;
+        document.getElementById('leave-modal-cancel').disabled = false;
+        if (pendingLeaveAction) {
+        const isApprove = pendingLeaveAction.status === 'Approved';
+        confirmButton.innerHTML = isApprove
+        ? '<i class="fa-solid fa-check"></i> Confirm Approval'
+        : '<i class="fa-solid fa-xmark"></i> Confirm Rejection';
+        }
+        showMessage(error.message, 'error');
+        }
+        }
+
+        function showMessage(message, type) {
+        let notice = document.getElementById('leave-message');
+        if (!notice) {
+        notice = document.createElement('div');
+        notice.id = 'leave-message';
+        notice.style.cssText = 'position:fixed;right:24px;top:24px;z-index:9999;max-width:420px;padding:14px 18px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 8px 24px rgba(15,23,42,.12);font-size:14px;';
+        document.body.appendChild(notice);
+        }
+        notice.style.color = type === 'error' ? '#b91c1c' : '#166534';
+        notice.textContent = message;
+        window.setTimeout(() => notice.remove(), 3500);
+        }
+
+        function logout() {
+        localStorage.removeItem('loggedInUser');
+        window.location.href = 'index.html';
+        }
+
+        loadLeaves();
+    </script>
+</body>
+</html>

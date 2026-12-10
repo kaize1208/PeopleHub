@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pay Equity - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr" data-active="hr-payequity.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Pay Equity</h1><p id="sub">Compares each person’s basic salary with others in the same position and similar years of service. A starting point for review, not a verdict.</p></div><div id="headAct"></div></div>
+        <div class="stats" id="stats"></div>
+        <p class="muted" style="margin:-6px 0 16px;font-size:13px;color:var(--ph-muted)"><b>Not comparable</b> means there are fewer than 3 people to compare with, so a fair median cannot be worked out. The page first compares the same position and similar years of service, then the same position, and finally the same department (marked as a broader group).</p>
+        <div class="toolbar"><label style="display:flex;gap:8px;align-items:center">Sort <select id="sort"><option value="position">Position (A-Z)</option><option value="gap">Biggest gap first</option><option value="dept">Department</option><option value="name">Name</option><option value="salary">Salary (high to low)</option></select></label><label style="display:flex;gap:8px;align-items:center">Flag people paid at least <input type="number" id="th" min="1" max="50" value="10" style="width:80px">% below the median</label><button class="btn" id="go">Apply</button><label style="margin-left:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="only"> Flagged only</label></div>
+        <div class="card table-container" style="padding:0;overflow:auto"><table><thead><tr><th>Employee</th><th>Position</th><th>Service</th><th>Salary (RM)</th><th>Peer median</th><th>Gap</th><th>Compared with</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['hr','hr_admin'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+let D = null;
+function draw() {
+    const only = $('only').checked; let rows = D.people.filter(p => !only || p.flagged);
+    const by = $('sort').value, cmp = (a, b) => String(a || '').localeCompare(String(b || ''));
+    rows = [...rows].sort((a, b) => by === 'gap' ? (a.gap_pct === null) - (b.gap_pct === null) || (a.gap_pct ?? 0) - (b.gap_pct ?? 0)
+        : by === 'salary' ? b.salary - a.salary : by === 'name' ? cmp(a.name, b.name) : by === 'dept' ? cmp(a.department, b.department) || cmp(a.position, b.position) || cmp(a.name, b.name)
+        : cmp(a.position, b.position) || cmp(a.name, b.name));
+    $('stats').innerHTML = [['Compared', D.summary.analysed], ['Flagged', D.summary.flagged], ['Not comparable', D.summary.not_comparable], ['Avg gap (abs)', D.summary.avg_abs_gap === null ? '-' : D.summary.avg_abs_gap + '%']].map(([a, b]) => `<div class="stat"><small>${a}</small><strong>${b}</strong></div>`).join('');
+    $('rows').innerHTML = rows.length ? rows.map(p => `<tr style="${p.flagged ? 'background:#fef2f2' : ''}"><td><b>${esc(p.name)}</b><div style="font-size:12px;color:var(--ph-muted)">${esc(p.staff_id)} · ${esc(p.department || '')}</div></td><td>${esc(p.position)}</td><td>${p.years === null ? '-' : p.years + ' yrs'}</td>
+        <td>${Number(p.salary).toLocaleString()}</td><td>${p.median ? Number(p.median).toLocaleString() : '-'}</td><td><b style="color:${p.gap_pct === null ? '#94a3b8' : p.gap_pct <= -D.threshold ? '#dc2626' : p.gap_pct >= D.threshold ? '#059669' : '#334155'}">${p.gap_pct === null ? 'n/a' : (p.gap_pct > 0 ? '+' : '') + p.gap_pct + '%'}</b></td>
+        <td style="font-size:12px;color:var(--ph-muted)">${p.basis ? esc(p.basis) + ' (' + p.peers + ' people)' + (p.broad ? ' <span style="color:#b45309">· broader group, read with care</span>' : '') : esc(p.reason || 'Fewer than 3 peers')}</td></tr>`).join('') : `<tr><td colspan="7">${empty('Nobody to show.')}</td></tr>`;
+}
+async function load() { try { D = await PHX.payApi('/api/hr/payroll/equity?threshold=' + encodeURIComponent($('th').value)); draw(); } catch (e) { $('rows').innerHTML = `<tr><td colspan="7">${err(e)}</td></tr>`; } }
+$('go').onclick = load; $('only').onchange = () => D && draw(); $('sort').onchange = () => D && draw(); load();
+}
+</script>
+</body>
+</html>

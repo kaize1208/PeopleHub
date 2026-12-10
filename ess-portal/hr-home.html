@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HR Home - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 轮播图 Banner */
+        .banner-container { position: relative; width: 100%; height: 350px; border-radius: 16px; overflow: hidden; margin-bottom: 40px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        .banner-slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; opacity: 0; transition: opacity 1s ease-in-out; display: flex; flex-direction: column; justify-content: center; padding: 50px; color: white; }
+        .banner-slide.active { opacity: 1; }
+        .banner-slide::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to right, rgba(15,23,42,0.8), rgba(15,23,42,0.2)); z-index: 1; }
+        .banner-content { position: relative; z-index: 2; }
+        .banner-content h1 { font-size: 36px; margin-bottom: 10px; }
+        .banner-content p { font-size: 16px; opacity: 0.9; max-width: 500px; }
+
+        /* 功能网格 */
+        .grid-title { font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 20px; }
+        .app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .app-card { background: white; border-radius: 16px; padding: 30px 20px; text-align: center; border: 1px solid #e2e8f0; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .app-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.05); border-color: #c7d2fe; }
+        .app-icon { width: 60px; height: 60px; border-radius: 16px; display: flex; justify-content: center; align-items: center; font-size: 24px; margin-bottom: 15px; }
+        .app-title { font-size: 15px; font-weight: 600; color: #1e293b; }
+        .app-desc { font-size: 12px; color: #64748b; margin-top: 5px; }
+    </style>
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+
+    <aside class="sidebar" data-portal="hr" data-active="hr-home.html"></aside>
+    <script src="sidebar.js"></script>
+    <script defer src="home-widgets.js"></script>
+
+    <div class="main-wrapper">
+        <header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+        <section class="content-area">
+            <div class="banner-container">
+            <div class="banner-slide active" style="background-image: url('https://images.unsplash.com/photo-1573164713988-8665fc963095?q=80&w=1920&auto=format&fit=crop');">
+                <div class="banner-content">
+                    <h1>HR Dashboard</h1>
+                    <p>Manage your workforce, approve leave requests, and monitor employee performance from one place.</p>
+                </div>
+            </div>
+            <div class="banner-slide" style="background-image: url('https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=1920&auto=format&fit=crop');">
+                <div class="banner-content">
+                    <h1>Strategic HR</h1>
+                    <p>Use data-driven insights to improve employee retention and build a stronger team culture.</p>
+                </div>
+            </div>
+            <div class="banner-slide" style="background-image: url('https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1920&auto=format&fit=crop');">
+                <div class="banner-content">
+                    <h1>Company Analytics</h1>
+                    <p>Track turnover rates, sentiment pulses, and overall organizational health in real-time.</p>
+                </div>
+            </div>
+            <div class="banner-slide" style="background-image: url('https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=80&w=1920&auto=format&fit=crop');">
+                <div class="banner-content">
+                    <h1>Team Collaboration</h1>
+                    <p>Great things in business are never done by one person; they're done by a team of people.</p>
+                </div>
+            </div>
+        </div>
+
+            <h2 class="grid-title">HR Workspace</h2>
+        <div class="app-grid">
+            <a href="hr-profile.html" class="app-card">
+                <div class="app-icon" style="background: #f0fdf4; color: #16a34a;"><i class="fa-regular fa-user"></i></div>
+                <div class="app-title">My Profile</div>
+                <div class="app-desc">Manage your info</div>
+            </a>
+            <a href="hr-dashboard.html" class="app-card">
+                <div class="app-icon" style="background: #eff6ff; color: #3b82f6;"><i class="fa-solid fa-table-cells-large"></i></div>
+                <div class="app-title">Dashboard</div>
+                <div class="app-desc">Workforce overview</div>
+            </a>
+            <a href="hr-employees.html" class="app-card">
+                <div class="app-icon" style="background: #dcfce7; color: #16a34a;"><i class="fa-solid fa-users"></i></div>
+                <div class="app-title">Employees</div>
+                <div class="app-desc">Manage employee records</div>
+            </a>
+            <a href="hr-leaves.html" class="app-card">
+                <div class="app-icon" style="background: #fef9c3; color: #ca8a04;"><i class="fa-regular fa-calendar-xmark"></i></div>
+                <div class="app-title">Leave Management</div>
+                <div class="app-desc">Approve / Reject requests</div>
+            </a>
+            <a href="hr-leave-report.html" class="app-card">
+                <div class="app-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fa-regular fa-file-lines"></i></div>
+                <div class="app-title">Leave Report</div>
+                <div class="app-desc">Detailed leave data</div>
+            </a>
+            <a href="hr-attendance.html" class="app-card">
+                <div class="app-icon" style="background: #fae8ff; color: #c026d3;"><i class="fa-regular fa-clock"></i></div>
+                <div class="app-title">Attendance Report</div>
+                <div class="app-desc">Track employee shifts</div>
+            </a>
+            <a href="hr-analytics.html" class="app-card">
+                <div class="app-icon" style="background: #ffedd5; color: #ea580c;"><i class="fa-solid fa-chart-line"></i></div>
+                <div class="app-title">Analytics</div>
+                <div class="app-desc">Workforce trends</div>
+            </a>
+            <a href="hr-turnover.html" class="app-card">
+                <div class="app-icon" style="background: #f3e8ff; color: #9333ea;"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                <div class="app-title">Turnover Prediction</div>
+                <div class="app-desc">AI flight risk analysis</div>
+            </a>
+            <a href="hr-sentiment.html" class="app-card">
+                <div class="app-icon" style="background: #f1f5f9; color: #475569;"><i class="fa-regular fa-face-smile"></i></div>
+                <div class="app-title">Sentiment Pulse</div>
+                <div class="app-desc">Company wellness</div>
+            </a>
+            <a href="hr-kpi.html" class="app-card">
+                <div class="app-icon" style="background: #e0e7ff; color: #4f46e5;"><i class="fa-solid fa-chart-pie"></i></div>
+                <div class="app-title">KPI & Performance</div>
+                <div class="app-desc">Team KPIs & goals</div>
+            </a>
+            <a href="hr-payslips.html" class="app-card">
+                <div class="app-icon" style="background: #dcfce7; color: #16a34a;"><i class="fa-solid fa-money-check-dollar"></i></div>
+                <div class="app-title">Payroll & Payslips</div>
+                <div class="app-desc">Salary records & payslips</div>
+            </a>
+            <a href="hr-policy.html" class="app-card">
+                <div class="app-icon" style="background: #fae8ff; color: #c026d3;"><i class="fa-solid fa-robot"></i></div>
+                <div class="app-title">Policy Q&A Bot</div>
+                <div class="app-desc">AI HR assistant</div>
+            </a>
+            <a href="hr-recruitment.html" class="app-card">
+                <div class="app-icon" style="background: #ffedd5; color: #ea580c;"><i class="fa-solid fa-user-plus"></i></div>
+                <div class="app-title">Recruitment</div>
+                <div class="app-desc">Manage candidates</div>
+            </a>
+            <!-- 👇 最后加上了 Settings 按钮 👇 -->
+            <a href="hr-settings.html" class="app-card">
+                <div class="app-icon" style="background: #f1f5f9; color: #475569;"><i class="fa-solid fa-gear"></i></div>
+                <div class="app-title">Settings</div>
+                <div class="app-desc">System preferences</div>
+            </a>
+        </div>
+        </section>
+    </div>
+
+    <script>
+        const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser'));
+        if (!loggedInUser) window.location.href = "index.html";
+
+        // 自动轮播图
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.banner-slide');
+        if (slides.length > 1) setInterval(() => {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }, 4000);
+
+        function logout() { localStorage.removeItem('loggedInUser'); window.location.href = "index.html"; }
+    </script>
+</body>
+</html>

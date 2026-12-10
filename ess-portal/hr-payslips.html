@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payroll & Payslips - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI',sans-serif
+        }
+
+        html, body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #f8fafc
+        }
+
+        body {
+            display: flex;
+            color: #0f172a
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            flex-shrink: 0;
+            background: #0f172a;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            padding: 18px 0;
+            overflow-y: auto;
+            scrollbar-width: thin
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 20px;
+            margin-bottom: 22px
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: #3b82f6;
+            display: grid;
+            place-items: center;
+            font-size: 20px
+        }
+
+        .sidebar-title h2 {
+            font-size: 18px;
+            margin: 0
+        }
+
+        .sidebar-title p {
+            font-size: 12px;
+            color: #94a3b8;
+            margin: 2px 0 0
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 700;
+            margin: 15px 25px 7px
+        }
+
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #94a3b8;
+            padding: 10px 18px;
+            margin: 2px 10px;
+            border-radius: 8px;
+            font-size: 13px
+        }
+
+            .sidebar a i {
+                width: 18px
+            }
+
+            .sidebar a:hover, .sidebar a.active {
+                color: #fff;
+                background: rgba(255,255,255,.11)
+            }
+
+                .sidebar a.active i {
+                    color: #93c5fd
+                }
+
+        .main-wrapper {
+            flex: 1;
+            min-width: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden
+        }
+
+        .top-header {
+            height: 70px;
+            flex-shrink: 0;
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 0 30px
+        }
+
+        .logout {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            padding: 8px 16px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #ef4444;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+            padding: 30px 38px 45px;
+            background: #f8fafc;
+            scrollbar-width: thin
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 25px
+        }
+
+            .page-header h1 {
+                font-size: 26px;
+                margin: 0 0 7px
+            }
+
+        .muted {
+            color: #64748b;
+            font-size: 13px
+        }
+
+        .btn {
+            border: 1px solid #dbe3ee;
+            background: #fff;
+            color: #334155;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff
+        }
+
+        .btn:hover {
+            filter: brightness(.97)
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 16px;
+            margin-bottom: 22px
+        }
+
+        .stat, .panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            box-shadow: 0 2px 5px #0f172a08
+        }
+
+        .stat {
+            padding: 18px
+        }
+
+            .stat small {
+                display: block;
+                color: #64748b;
+                margin-bottom: 9px
+            }
+
+            .stat strong {
+                font-size: 23px
+            }
+
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px
+        }
+
+            .toolbar input, .toolbar select, .field input, .field select, .field textarea {
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                padding: 10px 12px;
+                background: #fff;
+                font-size: 13px;
+                color: #334155
+            }
+
+            .toolbar input {
+                min-width: 230px
+            }
+
+        .panel {
+            padding: 22px;
+            margin-bottom: 20px
+        }
+
+            .panel h3 {
+                margin: 0 0 6px;
+                font-size: 17px
+            }
+
+        .table-wrap {
+            overflow-x: auto
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px
+        }
+
+        th, td {
+            text-align: left;
+            padding: 13px 12px;
+            border-bottom: 1px solid #eef2f7;
+            font-size: 13px
+        }
+
+        th {
+            color: #64748b;
+            font-weight: 600;
+            background: #f8fafc
+        }
+
+        td {
+            color: #334155
+        }
+
+        .eye-toggle:hover { color: #2563eb !important }
+        .amount {
+            font-weight: 700;
+            color: #0f172a
+        }
+
+        .status {
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #dcfce7;
+            color: #166534
+        }
+
+            .status.draft {
+                background: #fef3c7;
+                color: #92400e
+            }
+
+        .row-actions {
+            display: flex;
+            gap: 7px
+        }
+
+        .icon-btn {
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            border-radius: 7px;
+            padding: 7px 9px;
+            cursor: pointer;
+            color: #475569
+        }
+
+        .empty, .message {
+            padding: 28px;
+            text-align: center;
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 9px;
+            font-size: 13px
+        }
+
+        .error {
+            color: #b91c1c;
+            background: #fef2f2;
+            border-color: #fecaca
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #0f172a66;
+            z-index: 10;
+            align-items: center;
+            justify-content: center;
+            padding: 18px
+        }
+
+        .modal-card {
+            background: #fff;
+            width: 720px;
+            max-width: 100%;
+            max-height: 92vh;
+            overflow: auto;
+            border-radius: 14px;
+            padding: 24px
+        }
+
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px
+        }
+
+            .modal-head h3 {
+                margin: 0
+            }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 6px
+        }
+
+        .field input, .field select, .field textarea {
+            width: 100%
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0
+        }
+
+        .close {
+            border: 0;
+            background: none;
+            font-size: 21px;
+            cursor: pointer;
+            color: #64748b
+        }
+
+        @media(max-width:1100px) {
+            .stats {
+                grid-template-columns: repeat(2,1fr)
+            }
+
+            .content-area {
+                padding: 25px 22px
+            }
+        }
+
+        @media(max-width:650px) {
+            .sidebar {
+                width: 190px
+            }
+
+            .stats {
+                grid-template-columns: 1fr
+            }
+
+            .page-header {
+                flex-direction: column
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr
+            }
+
+            .content-area {
+                padding: 20px 14px
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="payslip-template.js"></script>
+<script src="ui.js"></script>
+<script src="exec-common.js"></script>
+<style>.grp-head{background:#f1f5f9;cursor:pointer;font-size:14px}.grp-head:hover{background:#e8eef6}.grp-head td{padding-top:14px;padding-bottom:14px;border-bottom:1px solid #e2e8f0}.grp-row td:first-child{padding-left:34px}</style>
+</head>
+<body>
+    <aside class="sidebar" data-portal="hr"></aside>
+    <script src="sidebar.js"></script>
+    <main class="main-wrapper">
+        <header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+        <section class="content-area">
+            <div class="page-header">
+                <div><h1>Payroll & Payslips</h1><p class="muted">Manage employee salary records and monthly payslips.</p></div>
+                <div style="display:flex;gap:10px"><span id="export-host"></span><button class="btn btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> Add Payroll Record</button></div>
+            </div>
+            <div id="message" class="message" style="display:none;margin-bottom:18px"></div>
+            <div class="stats">
+                <div class="stat"><small>Total Payroll Records</small><strong id="totalRecords">--</strong></div>
+                <div class="stat"><small>Employees Paid</small><strong id="employeesPaid">--</strong></div>
+                <div class="stat"><small>Total Gross Salary <i class="eye-toggle fa-regular fa-eye" onclick="toggleAmt()" style="cursor:pointer;margin-left:6px;color:#64748b"></i></small><strong id="grossTotal">--</strong></div>
+                <div class="stat"><small>Total Net Salary <i class="eye-toggle fa-regular fa-eye" onclick="toggleAmt()" style="cursor:pointer;margin-left:6px;color:#64748b"></i></small><strong id="netTotal">--</strong></div>
+            </div>
+            <div class="toolbar">
+                <div class="input-wrapper"><i class="fa-solid fa-magnifying-glass"></i><input id="searchInput" placeholder="Search staff ID or employee name"></div>
+                <select id="monthFilter"><option value="">All months</option></select>
+                <select id="statusFilter"><option value="">All statuses</option><option value="Paid">Paid</option><option value="Draft">Draft</option></select>
+                <button class="btn" onclick="loadPayroll()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+            </div>
+            <div class="panel">
+                <h3>Monthly Payroll Records</h3><p class="muted" style="margin:5px 0 18px">Search, review and manage payroll records. Print and save paid payslips using the standard PeopleHub layout.</p>
+                <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Period</th><th>Basic Salary <i class="eye-toggle fa-regular fa-eye" onclick="toggleAmt()" style="cursor:pointer;margin-left:6px;color:#64748b"></i></th><th>Allowances</th><th>Deductions</th><th>Net Salary</th><th>Status</th><th>Actions</th></tr></thead><tbody id="payrollRows"><tr><td colspan="8"><div class="empty">Loading payroll records...</div></td></tr></tbody></table></div>
+            </div>
+        </section>
+    </main>
+    <div class="modal" id="payrollModal">
+        <div class="modal-card">
+            <div class="modal-head"><h3 id="modalTitle">Add Payroll Record</h3><button class="close" onclick="closeModal()">&times;</button></div>
+            <form id="payrollForm">
+                <input type="hidden" id="recordId">
+                <div class="form-grid">
+                    <div class="field"><label>Employee</label><select id="staffId" required><option value="">Select employee</option></select></div>
+                    <div class="field"><label>Payroll Month</label><input id="payMonth" type="month" required></div>
+                    <div class="field"><label>Basic Salary (RM)</label><input id="basicSalary" type="number" min="0" step="0.01" required></div>
+                    <div class="field"><label>Allowances (RM)</label><input id="allowances" type="number" min="0" step="0.01" value="0"></div>
+                    <div class="field"><label>Overtime (RM)</label><input id="overtime" type="number" min="0" step="0.01" value="0"><small id="otHint" style="display:block;margin-top:4px;color:#64748b"></small></div>
+                    <div class="field"><label>Deductions (RM)</label><input id="deductions" type="number" min="0" step="0.01" value="0"></div>
+                    <div class="field"><label>EPF (RM)</label><input id="epf" type="number" min="0" step="0.01" value="0"></div>
+                    <div class="field"><label>SOCSO (RM)</label><input id="socso" type="number" min="0" step="0.01" value="0"></div>
+                    <div class="field"><label>EIS (RM)</label><input id="eis" type="number" min="0" step="0.01" value="0"></div>
+                    <div class="field"><label>PCB / Income tax (RM)</label><input id="pcb" type="number" min="0" step="0.01" value="0"></div>
+                    <div class="field" style="grid-column:1/-1"><button type="button" class="btn" onclick="autoStatutory()"><i class="fa-solid fa-calculator"></i> Auto-calculate EPF, SOCSO, EIS and PCB</button> <span class="muted">Estimate from the gross pay (basic + allowances + overtime). Please check with the official tables before paying.</span></div>
+                    <div class="field"><label>Payment Status</label><select id="payStatus"><option>Draft</option><option>Paid</option></select></div>
+                    <div class="field" style="grid-column:1/-1"><label>Remarks</label><textarea id="remarks" rows="2"></textarea></div>
+                </div>
+                <div class="form-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button type="submit" class="btn btn-primary">Save Payroll</button></div>
+            </form>
+        </div>
+    </div>
+    <script>
+        const API_BASE=PH_ORIGIN;
+        const user=JSON.parse(localStorage.getItem('loggedInUser')||'null');
+        if(!user){location.href='index.html'}
+        let payrollRecords=[], employees=[];
+        const openMonths=new Set();
+        let hideAmt=sessionStorage.getItem('phHideAmt')!=='0';
+        const money=v=>hideAmt?'RM ••••••':'RM '+Number(v||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+        function toggleAmt(){hideAmt=!hideAmt;sessionStorage.setItem('phHideAmt',hideAmt?'1':'0');syncEyes();render()}
+        function syncEyes(){document.querySelectorAll('.eye-toggle').forEach(e=>{e.className='eye-toggle fa-regular '+(hideAmt?'fa-eye':'fa-eye-slash');e.title=hideAmt?'Show amounts':'Hide amounts'})}
+        const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        function logout(){sessionStorage.removeItem('phPayUnlock');localStorage.removeItem('phToken');localStorage.removeItem('loggedInUser');location.href='index.html'}
+        function showMessage(msg,isError=false){const el=document.getElementById('message');el.textContent=msg;el.className='message'+(isError?' error':'');el.style.display='block'}
+        const UNLOCK_KEY='phPayUnlock';
+        function getUnlock(){try{const u=JSON.parse(sessionStorage.getItem(UNLOCK_KEY)||'null');return u&&u.exp>Date.now()?u.token:null}catch{return null}}
+        let gatePromise=null;
+        // 二次验证：每 10 分钟需要重新输入一次登录密码
+        function askPassword(){
+            if(gatePromise)return gatePromise;
+            gatePromise=new Promise(resolve=>{
+                const ov=document.createElement('div');
+                ov.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.72);backdrop-filter:blur(6px)';
+                ov.innerHTML=`<form id="unlockForm" style="width:min(420px,100%);background:#fff;border-radius:18px;padding:30px 28px;box-shadow:0 24px 70px rgba(15,23,42,.35);text-align:center">
+                    <div style="width:60px;height:60px;margin:0 auto 14px;border-radius:50%;background:#e0e7ff;color:#4338ca;display:grid;place-items:center;font-size:24px"><i class="fa-solid fa-lock"></i></div>
+                    <h3 style="font-size:20px;color:#0f172a;margin-bottom:6px">Confirm it's you</h3>
+                    <p style="font-size:13px;color:#64748b;line-height:1.6;margin-bottom:18px">Payroll contains salary data. Enter your password again to continue. Access stays open for 10 minutes.</p>
+                    <input id="unlockPw" type="password" autocomplete="current-password" placeholder="Password" required style="width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;box-sizing:border-box">
+                    <div id="unlockErr" style="min-height:20px;margin-top:8px;font-size:12px;color:#dc2626"></div>
+                    <div style="display:flex;gap:10px;margin-top:10px"><button type="button" id="unlockCancel" class="btn" style="flex:1">Back</button><button type="submit" class="btn btn-primary" style="flex:1" id="unlockOk">Unlock</button></div></form>`;
+                document.body.appendChild(ov);
+                const pw=ov.querySelector('#unlockPw'),err=ov.querySelector('#unlockErr'),ok=ov.querySelector('#unlockOk');
+                setTimeout(()=>pw.focus(),50);
+                ov.querySelector('#unlockCancel').onclick=()=>{location.href='hr-home.html'};
+                ov.querySelector('#unlockForm').onsubmit=async e=>{
+                    e.preventDefault();ok.disabled=true;err.textContent='';
+                    try{
+                        const d=await PHX.api('/api/hr/security/unlock',{method:'POST',body:{password:pw.value}});
+                        sessionStorage.setItem(UNLOCK_KEY,JSON.stringify({token:d.unlockToken,exp:Date.now()+(d.expiresInSeconds-5)*1000}));
+                        ov.remove();gatePromise=null;resolve(d.unlockToken);
+                    }catch(ex){err.textContent=ex.message;pw.select()}finally{ok.disabled=false}
+                };
+            });
+            return gatePromise;
+        }
+        async function api(url,options={}){
+            let unlock=null;
+            if(url.startsWith('/api/hr/payroll')){unlock=getUnlock()||await askPassword()}
+            options={...options,headers:{...(options.headers||{}),...(unlock?{'X-Payroll-Unlock':unlock}:{})}};
+            const r=await fetch(API_BASE+url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+            if(r.status===403&&unlock){let j={};try{j=await r.clone().json()}catch{}if(j.code==='PAYROLL_LOCKED'){sessionStorage.removeItem(UNLOCK_KEY);return api(url,options)}}
+            let d;try{d=await r.json()}catch{throw new Error('Server returned an invalid response')}if(!r.ok||d.success===false)throw new Error(d.message||d.error||'Request failed');return d}
+        function monthLabel(v){if(!v)return '-';const [y,m]=String(v).slice(0,7).split('-');return new Date(Number(y),Number(m)-1,1).toLocaleDateString('en-MY',{month:'long',year:'numeric'})}
+
+        // Convert a YYYY-MM value into a readable month and year.
+        // This helper is also used by the HR payslip print window.
+        function parsePayMonth(payMonth, fallbackMonth, fallbackYear) {
+        const value = String(payMonth || '');
+
+        // Supports values such as 2026-09 or 2026-09-01.
+        const match = value.match(/^(\\d{4})-(\\d{1,2})/);
+
+        if (match) {
+        const date = new Date(Number(match[1]), Number(match[2]) - 1, 1);
+
+        return {
+        month: date.toLocaleDateString('en-MY', { month: 'long' }),
+        year: Number(match[1])
+        };
+        }
+
+        // Fallback for records that store month and year separately.
+        return {
+        month: fallbackMonth || '-',
+        year: fallbackYear || ''
+        };
+        }
+        async function loadEmployees(){const d=await api('/api/hr/employees?include=executive');employees=d.employees||[];document.getElementById('staffId').innerHTML='<option value="">Select employee</option>'+employees.map(e=>`<option value="${esc(e.staff_id)}">${esc(e.name)} (${esc(e.staff_id)})</option>`).join('')}
+        async function loadPayroll(){try{const d=await api('/api/hr/payroll');payrollRecords=d.records||d.payroll||[];populateMonths();render()}catch(e){document.getElementById('payrollRows').innerHTML=`<tr><td colspan="8"><div class="empty error">${esc(e.message)}<br><br>Make sure the payroll SQL and server.js routes have been installed.</div></td></tr>`;['totalRecords','employeesPaid','grossTotal','netTotal'].forEach(id=>document.getElementById(id).textContent='--')}}
+        function populateMonths() {
+        const select = document.getElementById('monthFilter');
+        const previousValue = select.value;
+
+        const months = [
+        ...new Set(
+        payrollRecords.map(record =>
+        String(record.pay_month || '').slice(0, 7)
+        )
+        )
+        ].filter(Boolean).sort().reverse();
+
+        select.innerHTML =
+        '<option value="">All months</option>' +
+        months.map(month =>
+        `<option value="${month}">${monthLabel(month)}</option>`
+        ).join('');
+
+        select.value = previousValue;
+        }
+
+        function render() {
+        const searchText = document.getElementById('searchInput').value.toLowerCase();
+        const selectedMonth = document.getElementById('monthFilter').value;
+        const selectedStatus = document.getElementById('statusFilter').value;
+
+        const filteredRecords = payrollRecords.filter(record => {
+        const employeeText =
+        `${record.staff_id || ''} ${record.employee_name || ''}`.toLowerCase();
+
+        const matchesSearch =
+        !searchText || employeeText.includes(searchText);
+
+        const matchesMonth =
+        !selectedMonth ||
+        String(record.pay_month || '').slice(0, 7) === selectedMonth;
+
+        const matchesStatus =
+        !selectedStatus || record.status === selectedStatus;
+
+        return matchesSearch && matchesMonth && matchesStatus;
+        });
+
+        document.getElementById('totalRecords').textContent =
+        filteredRecords.length;
+
+        document.getElementById('employeesPaid').textContent =
+        new Set(
+        filteredRecords
+        .filter(record => record.status === 'Paid')
+        .map(record => record.staff_id)
+        ).size;
+
+        document.getElementById('grossTotal').textContent = money(
+        filteredRecords.reduce(
+        (total, record) => total + Number(record.gross_salary || 0),
+        0
+        )
+        );
+
+        document.getElementById('netTotal').textContent = money(
+        filteredRecords.reduce(
+        (total, record) => total + Number(record.net_salary || 0),
+        0
+        )
+        );
+
+        const tableBody = document.getElementById('payrollRows');
+
+        if (!filteredRecords.length) {
+        tableBody.innerHTML = `
+        <tr>
+        <td colspan="8">
+        <div class="empty">No payroll records found.</div>
+        </td>
+        </tr>
+        `;
+        return;
+        }
+
+        window.lastFiltered = filteredRecords;
+        const groups = {};
+        filteredRecords.forEach(r => { const k = String(r.pay_month || '').slice(0, 7) || 'unknown'; (groups[k] = groups[k] || []).push(r); });
+        const forceOpen = !!searchText || !!selectedMonth;
+        const rowHtml = (record, k) => `
+        <tr class="grp-row" data-month="${k}">
+        <td><strong>${esc(record.employee_name || '-')}</strong><br><span class="muted">${esc(record.staff_id || '-')}</span></td>
+        <td>${monthLabel(record.pay_month)}</td>
+        <td>${money(record.basic_salary)}</td>
+        <td>${money(Number(record.allowances || 0) + Number(record.overtime || 0))}</td>
+        <td>${money(Number(record.deductions || 0) + Number(record.epf || 0) + Number(record.socso || 0) + Number(record.eis || 0) + Number(record.pcb || 0))}</td>
+        <td class="amount">${money(record.net_salary)}</td>
+        <td><span class="status ${record.status === 'Draft' ? 'draft' : ''}">${esc(record.status || 'Draft')}</span></td>
+        <td><div class="row-actions">
+        <button class="icon-btn" title="Edit" onclick="editRecord(${Number(record.id)})"><i class="fa-solid fa-pen"></i></button>
+        <button class="icon-btn" title="Print payslip" onclick="printPayslip(${Number(record.id)})"><i class="fa-solid fa-print"></i></button>
+        <button class="icon-btn" title="Delete" onclick="deleteRecord(${Number(record.id)})"><i class="fa-regular fa-trash-can"></i></button>
+        </div></td>
+        </tr>`;
+        tableBody.innerHTML = Object.keys(groups).sort().reverse().map(k => {
+            const rows = groups[k].sort((x, y) => String(x.employee_name || '').localeCompare(String(y.employee_name || '')));
+            const sum = fn => rows.reduce((t, r) => t + fn(r), 0);
+            const open = forceOpen || openMonths.has(k);
+            const draft = rows.filter(r => r.status === 'Draft').length;
+            const head = `
+            <tr class="grp-head" onclick="toggleMonth('${k}')">
+            <td colspan="2"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}" style="width:16px;color:#64748b"></i> <strong>${monthLabel(k)}</strong> <span class="muted">&middot; ${rows.length} employee${rows.length === 1 ? '' : 's'}</span></td>
+            <td>${money(sum(r => Number(r.basic_salary || 0)))}</td>
+            <td>${money(sum(r => Number(r.allowances || 0) + Number(r.overtime || 0)))}</td>
+            <td>${money(sum(r => Number(r.deductions || 0) + Number(r.epf || 0) + Number(r.socso || 0) + Number(r.eis || 0) + Number(r.pcb || 0)))}</td>
+            <td class="amount">${money(sum(r => Number(r.net_salary || 0)))}</td>
+            <td><span class="status ${draft ? 'draft' : ''}">${draft ? draft + ' Draft' : 'All Paid'}</span></td>
+            <td></td>
+            </tr>`;
+            return head + (open ? rows.map(r => rowHtml(r, k)).join('') : '');
+        }).join('');
+        }
+        function toggleMonth(k) { if (openMonths.has(k)) openMonths.delete(k); else openMonths.add(k); render(); }
+
+        function openModal(record=null){document.getElementById('payrollForm').reset();document.getElementById('recordId').value='';document.getElementById('modalTitle').textContent=record?'Edit Payroll Record':'Add Payroll Record';if(record){document.getElementById('recordId').value=record.id;document.getElementById('staffId').value=record.staff_id;document.getElementById('payMonth').value=String(record.pay_month).slice(0,7);['basicSalary','allowances','overtime','deductions','epf','socso','eis','pcb'].forEach((id,i)=>document.getElementById(id).value=record[['basic_salary','allowances','overtime','deductions','epf','socso','eis','pcb'][i]]||0);document.getElementById('payStatus').value=record.status||'Draft';document.getElementById('remarks').value=record.remarks||''}else document.getElementById('payMonth').value=new Date().toISOString().slice(0,7);document.getElementById('payrollModal').style.display='flex'}
+        function closeModal(){document.getElementById('payrollModal').style.display='none'}
+        async function autoStatutory(){
+            const g=id=>Number(document.getElementById(id).value||0);
+            if(!g('basicSalary')){showMessage('Enter the basic salary first.',true);return}
+            try{
+                const d=await api('/api/hr/payroll/statutory',{method:'POST',body:JSON.stringify({basic_salary:g('basicSalary'),allowances:g('allowances'),overtime:g('overtime')})});
+                ['epf','socso','eis','pcb'].forEach(k=>document.getElementById(k).value=Number(d[k]||0).toFixed(2));
+                showMessage('EPF, SOCSO, EIS and PCB were filled in. '+(d.note||''));
+            }catch(e){showMessage(e.message,true)}
+        }
+        function editRecord(id){const x=payrollRecords.find(r=>Number(r.id)===id);if(x)openModal(x)}
+        document.getElementById('payrollForm').addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const recordId = document.getElementById('recordId').value;
+
+        const payload = {
+        staff_id: document.getElementById('staffId').value,
+        pay_month: document.getElementById('payMonth').value,
+        basic_salary: Number(document.getElementById('basicSalary').value),
+        allowances: Number(document.getElementById('allowances').value || 0),
+        overtime: Number(document.getElementById('overtime').value || 0),
+        deductions: Number(document.getElementById('deductions').value || 0),
+        epf: Number(document.getElementById('epf').value || 0),
+        socso: Number(document.getElementById('socso').value || 0),
+        eis: Number(document.getElementById('eis').value || 0),
+        pcb: Number(document.getElementById('pcb').value || 0),
+        status: document.getElementById('payStatus').value,
+        remarks: document.getElementById('remarks').value
+        };
+
+        try {
+        await api(
+        recordId ? `/api/hr/payroll/${recordId}` : '/api/hr/payroll',
+        {
+        method: recordId ? 'PUT' : 'POST',
+        body: JSON.stringify(payload)
+        }
+        );
+
+        closeModal();
+        showMessage('Payroll record saved.');
+        await loadPayroll();
+        } catch (error) {
+        showMessage(error.message, true);
+        }
+        });
+        async function deleteRecord(id){if(!await uiConfirm('Delete this payroll record? This cannot be undone.',{title:'Delete Payroll Record',okText:'Delete',danger:true}))return;try{await api(`/api/hr/payroll/${id}`,{method:'DELETE'});showMessage('Payroll record deleted.');await loadPayroll()}catch(e){showMessage(e.message,true)}}
+
+        function printPayslip(id) {
+        const record = payrollRecords.find(r => Number(r.id) === Number(id));
+        if (!record) return alert('Payroll record not found.');
+        openPayslipForPrint(record, record.employee_name, record.staff_id);
+        }
+
+        function buildPayslipDocument(record, employeeName, staffId) {
+        const parsedPeriod = parsePayMonth(record.pay_month, record.month, record.year);
+        const period = `${parsedPeriod.month} ${parsedPeriod.year || ''}`.trim();
+        const basic = Number(record.basic_salary || 0);
+        const allowances = Number(record.allowances || 0);
+        const overtime = Number(record.overtime || 0);
+        const otherDeductions = Number(record.deductions || 0);
+        const epf = Number(record.epf || 0);
+        const socso = Number(record.socso || 0);
+        const eis = Number(record.eis || 0);
+        const pcb = Number(record.pcb || 0);
+        const gross = Number(record.gross_salary ?? (basic + allowances + overtime));
+        const totalDeductions = otherDeductions + epf + socso + eis + pcb;
+        const net = Number(record.net_salary ?? (gross - totalDeductions));
+        const status = String(record.status || 'Draft');
+        const safe = value => String(value ?? '').replace(/[&<>"']/g, c =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])
+        );
+        const fmt = value => 'RM ' + Number(value || 0).toLocaleString('en-MY', {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+        });
+        const line = (label, value, cls='') =>
+        `<div class="amount-row ${cls}"><span>${safe(label)}</span><strong>${fmt(value)}</strong></div>`;
+
+        return `<!DOCTYPE html>
+        <html lang="en">
+        <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>PeopleHub Payslip - ${safe(period)}</title>
+        <style>
+        *{box-sizing:border-box}
+        body{margin:0;padding:34px;background:#eef2f7;color:#172033;font-family:Arial,Helvetica,sans-serif}
+        .sheet{position:relative;overflow:hidden;max-width:820px;min-height:980px;margin:0 auto;background:#fff;padding:52px 60px;box-shadow:0 8px 30px rgba(15,23,42,.10)}
+        .brand{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #2563eb;padding-bottom:22px}
+        .brand h1{font-size:29px;letter-spacing:-.7px;margin:0;color:#10213d}
+        .brand p{margin:6px 0 0;color:#64748b;font-size:12px}
+        .doc-label{text-align:right}
+        .doc-label strong{display:block;font-size:12px;letter-spacing:1.4px;color:#2563eb}
+        .doc-label span{display:block;margin-top:7px;font-size:12px;color:#64748b}
+        .title{margin:28px 0 18px}
+        .title h2{font-size:21px;margin:0 0 6px}
+        .title p{margin:0;color:#64748b;font-size:13px}
+        .meta{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;padding:17px 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;font-size:13px}
+        .meta span{color:#64748b}.meta strong{color:#172033}
+        .section{margin-top:27px}
+        .section h3{margin:0 0 9px;font-size:11px;letter-spacing:1.1px;color:#64748b}
+        .amount-row{display:flex;justify-content:space-between;gap:20px;padding:12px 2px;border-bottom:1px solid #e8edf4;font-size:13px}
+        .amount-row strong{font-weight:600;font-variant-numeric:tabular-nums}
+        .amount-row.deduction{color:#b42318}
+        .amount-row.subtotal{font-weight:700;background:#f8fafc;padding:14px 10px}
+        .net{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding:19px 18px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe}
+        .net span{font-size:14px;font-weight:700;color:#1e3a8a}
+        .net strong{font-size:22px;color:#1d4ed8;font-variant-numeric:tabular-nums}
+        .status{margin-top:20px;font-size:12px;color:#475569}
+        .status b{color:${status.toLowerCase()==='paid'?'#15803d':'#a16207'}}
+        .footer{margin-top:70px;padding-top:15px;border-top:1px solid #e2e8f0;color:#94a3b8;font-size:10px;line-height:1.6;display:flex;justify-content:space-between;gap:15px}
+        .watermark{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:64px;font-weight:700;letter-spacing:5px;color:rgba(37,99,235,.045);pointer-events:none;white-space:nowrap}
+        .toolbar{max-width:820px;margin:0 auto 14px;display:flex;justify-content:flex-end;gap:8px}
+        .toolbar button{border:0;border-radius:7px;padding:10px 15px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
+        .toolbar .secondary{background:#fff;color:#334155;border:1px solid #cbd5e1}
+        @page{size:A4;margin:12mm}
+        @media print{
+        body{background:#fff;padding:0}
+        .sheet{max-width:none;min-height:0;margin:0;padding:24px 28px;box-shadow:none}
+        .toolbar{display:none}
+        .watermark{position:fixed}
+        }
+        @media(max-width:650px){body{padding:10px}.sheet{padding:28px 20px}.meta{grid-template-columns:1fr}.brand{gap:12px}.net strong{font-size:18px}}
+        </style>
+        </head>
+        <body>
+        <div class="toolbar">
+        <button class="secondary" onclick="window.close()">Close</button>
+        <button onclick="window.print()">Print / Save as PDF</button>
+        </div>
+        <main class="sheet">
+        <div class="watermark">CONFIDENTIAL</div>
+        <header class="brand">
+        <div><h1>PeopleHub</h1><p>Human Resource Management Portal</p></div>
+        <div class="doc-label"><strong>PAYSLIP</strong><span>Confidential salary statement</span></div>
+        </header>
+        <div class="title"><h2>Monthly Salary Statement</h2><p>Pay period: ${safe(period)}</p></div>
+        <section class="meta">
+        <div><span>Employee Name</span><br><strong>${safe(employeeName || '-')}</strong></div>
+        <div><span>Employee ID</span><br><strong>${safe(staffId || '-')}</strong></div>
+        <div><span>Pay Period</span><br><strong>${safe(period)}</strong></div>
+        <div><span>Payment Status</span><br><strong>${safe(status)}</strong></div>
+        </section>
+        <section class="section"><h3>EARNINGS</h3>
+        ${line('Basic Salary',basic)}
+        ${line('Allowances',allowances)}
+        ${line('Overtime',overtime)}
+        ${line('Gross Salary',gross,'subtotal')}
+        </section>
+        <section class="section"><h3>DEDUCTIONS</h3>
+        ${line('Other Deductions',otherDeductions,'deduction')}
+        ${line('EPF',epf,'deduction')}
+        ${line('SOCSO',socso,'deduction')}
+        ${line('EIS',eis,'deduction')}
+        ${line('PCB (income tax)',pcb,'deduction')}
+        ${line('Total Deductions',totalDeductions,'subtotal deduction')}
+        </section>
+        <div class="net"><span>NET PAY</span><strong>${fmt(net)}</strong></div>
+        <div class="status">Payment status: <b>${safe(status)}</b></div>
+        <footer class="footer"><span>This document contains confidential employee remuneration information.<br>For the named employee only. Please store it securely.</span><span>Generated from PeopleHub<br>${new Date().toLocaleDateString('en-MY')}</span></footer>
+        </main>
+</body></html>`;
+        }
+
+
+        async function otHint(){
+            const sid=document.getElementById('staffId').value, m=document.getElementById('payMonth').value, b=document.getElementById('basicSalary').value, el=document.getElementById('otHint');
+            if(!sid||!m){el.textContent='';return}
+            try{const d=await api('/api/hr/attendance/ot?staff_id='+encodeURIComponent(sid)+'&month='+m+'&basic='+(b||0));
+                el.innerHTML=d.hours?`Attendance: <b>${d.hours} OT hour(s)</b> on ${d.days} day(s) (full hours after 6pm). At 1.5x = RM ${d.amount.toFixed(2)} <a href="#" id="useOt">Use</a>`:'Attendance: no overtime (nothing past 7pm) this month.';
+                const u=document.getElementById('useOt'); if(u) u.onclick=e=>{e.preventDefault();document.getElementById('overtime').value=d.amount.toFixed(2);document.getElementById('overtime').dispatchEvent(new Event('input'))};
+            }catch(e){el.textContent=''}
+        }
+        ['staffId','payMonth','basicSalary'].forEach(id=>document.getElementById(id).addEventListener('change',otHint));
+
+        function openPayslipForPrint(record, employeeName, staffId) {
+        if (!record) { alert('Payslip record not found.'); return; }
+        if (String(record.status || '').toLowerCase() !== 'paid') { alert('Only paid payroll records can be printed or downloaded as a payslip.'); return; }
+        PHPayslip.open({ record: record, name: employeeName, staffId: staffId, records: payrollRecords });
+        }
+
+
+        ['searchInput','monthFilter','statusFilter'].forEach(id=>document.getElementById(id).addEventListener(id==='searchInput'?'input':'change',render));
+        syncEyes();
+        (async()=>{try{await loadEmployees()}catch(e){showMessage('Unable to load employee list: '+e.message,true)}await loadPayroll()})();
+    </script>
+        <script src="export.js"></script>
+<script>
+PHExport.mount(document.getElementById('export-host'), {
+  title: 'Payroll', filename: 'peoplehub-payroll', skipCols: ['Actions'],
+  getTable: function () {
+    var src = document.getElementById('payrollRows').closest('table'), t = document.createElement('table');
+    t.appendChild(src.querySelector('thead').cloneNode(true));
+    var tb = document.createElement('tbody');
+    (window.lastFiltered || []).slice().sort(function (a, b) { return String(b.pay_month).localeCompare(String(a.pay_month)) || String(a.employee_name).localeCompare(String(b.employee_name)); }).forEach(function (r) {
+        var tr = document.createElement('tr');
+        [(r.employee_name || '-') + ' (' + (r.staff_id || '-') + ')', monthLabel(r.pay_month), money(r.basic_salary), money(Number(r.allowances || 0) + Number(r.overtime || 0)), money(Number(r.deductions || 0) + Number(r.epf || 0) + Number(r.socso || 0) + Number(r.eis || 0) + Number(r.pcb || 0)), money(r.net_salary), r.status || 'Draft', ''].forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+        tb.appendChild(tr);
+    });
+    t.appendChild(tb); return t;
+  }
+});
+</script>
+</body>
+</html>

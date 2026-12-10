@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Turnover Prediction - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <style>
+        .modal{display:none;position:fixed;inset:0;z-index:300}
+        .modal.show{display:flex}
+        .head-actions{display:flex;gap:10px;flex-wrap:wrap}
+        .filters{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+        .filters input[type=search]{flex:1;min-width:220px}
+        .person{font-weight:600;color:var(--ph-heading)}
+        .person small{display:block;font-weight:400;color:var(--ph-muted);font-size:12px}
+        .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+        .tag.high{background:#fee2e2;color:#991b1b}.tag.medium{background:#fef3c7;color:#92400e}.tag.low{background:#dcfce7;color:#166534}.tag.na{background:#f1f5f9;color:#475569}
+        .tag.blue{background:#dbeafe;color:#1e40af}
+        .meter{display:flex;align-items:center;gap:10px;min-width:150px}
+        .meter .track{flex:1;height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+        .meter .fill{height:100%;border-radius:999px}
+        .fill.high{background:#ef4444}.fill.medium{background:#f59e0b}.fill.low{background:#22c55e}.fill.na{background:#cbd5e1}
+        .meter b{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+        .delta{font-size:12px;font-weight:700;white-space:nowrap}
+        .delta.up{color:#dc2626}.delta.down{color:#16a34a}.delta.flat{color:var(--ph-muted)}
+        .alert-banner{display:flex;gap:12px;align-items:center;padding:13px 16px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;margin-bottom:18px}
+        .alert-banner button{margin-left:auto}
+        .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+        .tile{padding:14px 16px;border:1px solid var(--ph-border);border-radius:10px;background:#fff}
+        .tile small{display:block;color:var(--ph-muted);font-size:12px;margin-bottom:4px}
+        .tile b{font-size:24px;font-variant-numeric:tabular-nums}
+        .tile span{display:block;font-size:11px;color:var(--ph-muted);margin-top:2px}
+        .tile span.tag{display:inline-block;color:inherit;margin-top:4px}
+        .tile span.tag.high{color:#991b1b}.tile span.tag.medium{color:#92400e}.tile span.tag.low{color:#166534}.tile span.tag.na{color:#475569}
+        .factor{margin-bottom:12px}
+        .factor .top{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--ph-heading);margin-bottom:5px}
+        .factor .top span:last-child{font-variant-numeric:tabular-nums;color:var(--ph-muted)}
+        .factor small{display:block;color:var(--ph-muted);font-size:12px;margin-top:3px}
+        .action{display:flex;gap:10px;padding:11px 14px;border-radius:10px;background:#eff6ff;color:#1e3a8a;font-size:13px;line-height:1.5;margin-bottom:8px}
+        .action b{display:block}
+        .urgency{display:inline-block;margin-bottom:10px}
+        .fu-form{display:grid;grid-template-columns:160px 1fr 1fr;gap:10px;margin-bottom:10px}
+        .fu-item{padding:9px 12px;border-left:3px solid #c7d2fe;background:#f8fafc;border-radius:0 8px 8px 0;font-size:13px;margin-bottom:8px}
+        .fu-item small{display:block;color:var(--ph-muted);font-size:11px}
+        .matrix{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;max-width:420px;font-size:13px}
+        .matrix div{padding:14px;border-radius:8px;text-align:center}
+        .matrix .h{background:none;font-weight:600;color:var(--ph-muted);font-size:12px;padding:6px}
+        .matrix .ok{background:#dcfce7;color:#166534;font-weight:700;font-size:20px}
+        .matrix .bad{background:#fee2e2;color:#991b1b;font-weight:700;font-size:20px}
+        .matrix small{display:block;font-weight:500;font-size:11px}
+        .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+        .disclaimer{margin-top:20px;padding:14px 18px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:13px;line-height:1.6}
+        .tabs-wrap{margin-bottom:20px}
+        .model-note{padding:14px 16px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;line-height:1.6;margin-bottom:18px}
+        @media(max-width:900px){.tiles,.metric-grid{grid-template-columns:1fr 1fr}.fu-form{grid-template-columns:1fr}}
+    </style>
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+<main class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-header">
+            <div>
+                <h1>AI Turnover Prediction</h1>
+                <p class="muted">Combines the AI model with real attendance, leave, mood and KPI signals to spot flight risk early</p>
+            </div>
+            <div class="head-actions">
+                <button class="btn" onclick="loadInsights()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                <button class="btn btn-primary" id="runAllBtn" onclick="runFullAnalysis()"><i class="fa-solid fa-wand-magic-sparkles"></i> Run Full Analysis</button>
+            </div>
+        </div>
+
+        <div id="alertBanner"></div>
+        <div id="errorMessage" class="empty error" style="display:none;margin-bottom:18px"></div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="seg tabs-wrap" id="view-tabs" role="tablist">
+            <button class="active" data-view="risk" role="tab">Risk Overview</button>
+            <button data-view="dept" role="tab">By Department</button>
+            <button data-view="model" role="tab">Model Performance</button>
+            <button data-view="weights" role="tab">Behaviour Weights</button>
+        </div>
+
+        <div id="view-root"><div class="loading-message">Loading turnover data...</div></div>
+
+        <div class="disclaimer"><strong>Important:</strong> Risk scores are decision-support estimates, not proof that an employee will resign. They blend an AI model trained on a public HR dataset with this company's own recent behaviour data. Use them to start a supportive conversation - never as the sole basis for employment decisions.</div>
+    </section>
+</main>
+
+<div class="modal" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="d-title">
+    <div class="modal-card" style="width:900px">
+        <div class="modal-head"><div><h3 id="d-title"></h3><p class="muted" id="d-sub" style="font-size:13px"></p></div><button class="close-btn" onclick="closeDetail()" aria-label="Close">&times;</button></div>
+        <div id="d-body"></div>
+    </div>
+</div>
+
+<script src="export.js"></script>
+<script>
+const API = PH_ORIGIN;
+const user = JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+if (!user) window.location.href = 'index.html';
+function logout() { localStorage.removeItem('loggedInUser'); window.location.href = 'index.html'; }
+
+let D = null, METRICS = null, VIEW = 'risk', CUR = null, chart = null;
+let F = { q: '', level: '', dept: '', follow: '', sort: 'risk' };
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+const fx = v => v === null || v === undefined ? '-' : Number(v).toFixed(1);
+const cls = l => l === 'High' ? 'high' : l === 'Medium' ? 'medium' : l === 'Low' ? 'low' : 'na';
+async function api(path, opt) {
+    const res = await fetch(API + path, opt);
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || j.success === false) throw new Error(j.error || j.message || 'Request failed');
+    return j;
+}
+const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+
+// 风险上升是坏事 → ▲红；下降是好事 → ▼绿
+function delta(d) {
+    if (d === null || d === undefined) return '<span class="delta flat">-</span>';
+    if (Math.abs(d) < 0.5) return '<span class="delta flat">0.0</span>';
+    return d > 0 ? `<span class="delta up">▲ ${d.toFixed(1)}</span>` : `<span class="delta down">▼ ${Math.abs(d).toFixed(1)}</span>`;
+}
+function meter(score, level) {
+    if (score === null || score === undefined) return '<span class="tag na">Not enough data</span>';
+    return `<div class="meter"><div class="track"><div class="fill ${cls(level)}" style="width:${Math.max(2, Math.min(100, score))}%"></div></div><b>${fx(score)}</b></div>`;
+}
+function spark(arr) {
+    if (!arr || arr.length < 2) return '<span class="muted" style="font-size:12px">-</span>';
+    const w = 70, h = 22, min = Math.min(...arr), max = Math.max(...arr), span = Math.max(max - min, 5);
+    const pts = arr.map((v, i) => `${(i / (arr.length - 1) * (w - 4) + 2).toFixed(1)},${(h - 3 - (v - min) / span * (h - 6)).toFixed(1)}`).join(' ');
+    const up = arr[arr.length - 1] > arr[0];
+    return `<svg width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? '#ef4444' : '#22c55e'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function toast(msg, type) { showAppPopup(msg, type || 'info', type === 'error' ? 'Something went wrong' : type === 'success' ? 'Done' : 'Notice'); }
+
+/* ---------------- 载入 ---------------- */
+async function loadInsights() {
+    const err = document.getElementById('errorMessage'); err.style.display = 'none';
+    try {
+        D = await api('/api/hr/turnover/insights');
+        api('/api/hr/turnover/model-metrics').then(r => { METRICS = r.metrics; if (VIEW === 'model') render(); updateStats(); }).catch(() => { METRICS = null; });
+    } catch (e) {
+        err.textContent = 'Unable to load turnover data: ' + (e.message === 'Failed to fetch' ? 'cannot reach the server. Make sure the PeopleHub backend is running.' : e.message);
+        err.style.display = 'block';
+        document.getElementById('view-root').innerHTML = '';
+        return;
+    }
+    updateStats();
+    render();
+}
+function updateStats() {
+    if (!D) return;
+    const L = D.levels, scored = D.employees.filter(e => e.composite_score !== null);
+    const avg = scored.length ? scored.reduce((s, e) => s + e.composite_score, 0) / scored.length : null;
+    document.getElementById('stats').innerHTML = `
+        <div class="stat-card"><div class="stat-icon" style="background:#fef2f2;color:#ef4444"><i class="fa-solid fa-arrow-trend-down"></i></div><div class="stat-info"><h3>High Risk</h3><div class="value">${L.High}</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#fffbeb;color:#f59e0b"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="stat-info"><h3>Medium Risk</h3><div class="value">${L.Medium}</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#eff6ff;color:#2563eb"><i class="fa-solid fa-gauge-high"></i></div><div class="stat-info"><h3>Average Risk Score</h3><div class="value">${fx(avg)}</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#f0fdf4;color:#16a34a"><i class="fa-solid fa-handshake-angle"></i></div><div class="stat-info"><h3>Open Follow-ups</h3><div class="value">${D.open_followups}</div></div></div>`;
+    document.getElementById('alertBanner').innerHTML = D.high_without_action
+        ? `<div class="alert-banner"><i class="fa-solid fa-circle-exclamation"></i><div><b>${D.high_without_action} high-risk employee(s) have no follow-up yet.</b> Open each profile to see the reasons and record an action.</div><button class="btn" onclick="F.level='High';F.follow='none';VIEW='risk';setTab();render()">Show them</button></div>` : '';
+}
+
+/* ---------------- 视图 ---------------- */
+function setTab() { document.querySelectorAll('#view-tabs button').forEach(x => x.classList.toggle('active', x.dataset.view === VIEW)); }
+document.getElementById('view-tabs').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if (!b) return; VIEW = b.dataset.view; setTab(); render(); });
+function render() {
+    if (!D) return;
+    if (!D.employees.length) { document.getElementById('view-root').innerHTML = '<div class="empty">No active employees found.</div>'; return; }
+    ({ risk: renderRisk, dept: renderDept, model: renderModel, weights: renderWeights })[VIEW]();
+}
+
+function filtered() {
+    const q = F.q.trim().toLowerCase();
+    let rows = D.employees.filter(e =>
+        (!q || (e.name + ' ' + e.staff_id + ' ' + e.department + ' ' + e.position).toLowerCase().includes(q)) &&
+        (!F.level || e.risk_level === F.level) && (!F.dept || e.department === F.dept) &&
+        (!F.follow || (F.follow === 'none' ? !e.followup || ['Retained', 'Resigned', 'Dismissed'].includes(e.followup.status) : e.followup && e.followup.status === F.follow)));
+    const by = { risk: (a, b) => (b.composite_score ?? -1) - (a.composite_score ?? -1), change: (a, b) => (b.delta ?? -99) - (a.delta ?? -99), name: (a, b) => a.name.localeCompare(b.name) };
+    return rows.sort(by[F.sort]);
+}
+function renderRisk() {
+    const depts = [...new Set(D.employees.map(e => e.department))].sort();
+    document.getElementById('view-root').innerHTML = `
+        <div class="card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h3>Employee Risk Overview</h3><p class="sub">Composite = ${D.thresholds.model_weight}% AI model + ${100 - D.thresholds.model_weight}% behaviour signals. High ≥ ${D.thresholds.high}, Medium ≥ ${D.thresholds.medium}.</p></div><span id="export-host"></span></div>
+        <div class="filters">
+            <input type="search" id="f-q" class="filter-select" placeholder="Search name, staff ID, department..." value="${esc(F.q)}" aria-label="Search">
+            <select id="f-level" class="filter-select" aria-label="Risk level"><option value="">All risk levels</option>${['High', 'Medium', 'Low', 'Not analysed'].map(l => `<option ${F.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
+            <select id="f-dept" class="filter-select" aria-label="Department"><option value="">All departments</option>${depts.map(d => `<option ${F.dept === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
+            <select id="f-follow" class="filter-select" aria-label="Follow-up"><option value="">Any follow-up</option><option value="none" ${F.follow === 'none' ? 'selected' : ''}>No active follow-up</option>${['Open', 'In Progress', 'Retained'].map(s => `<option ${F.follow === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+            <select id="f-sort" class="filter-select" aria-label="Sort"><option value="risk" ${F.sort === 'risk' ? 'selected' : ''}>Sort: highest risk</option><option value="change" ${F.sort === 'change' ? 'selected' : ''}>Sort: biggest increase</option><option value="name" ${F.sort === 'name' ? 'selected' : ''}>Sort: name</option></select>
+        </div>
+        <div class="table-wrap"><table class="row-link"><thead><tr><th>Employee</th><th>Risk</th><th>Level</th><th>AI model</th><th>Behaviour</th><th>Trend</th><th>Main driver</th><th>Follow-up</th></tr></thead><tbody id="r-body"></tbody></table></div></div>`;
+    ['f-q', 'f-level', 'f-dept', 'f-follow', 'f-sort'].forEach(id => document.getElementById(id).addEventListener(id === 'f-q' ? 'input' : 'change', e => {
+        F[{ 'f-q': 'q', 'f-level': 'level', 'f-dept': 'dept', 'f-follow': 'follow', 'f-sort': 'sort' }[id]] = e.target.value; fillRisk(); }));
+    PHExport.mount(document.getElementById('export-host'), { title: 'Turnover Risk', filename: 'peoplehub-turnover-risk', getTable: () => document.getElementById('r-body').closest('table') });
+    fillRisk();
+}
+function fillRisk() {
+    const rows = filtered();
+    document.getElementById('r-body').innerHTML = rows.length ? rows.map(e => {
+        const top = [...e.factors].sort((a, b) => b.points - a.points)[0];
+        const driver = e.composite_score === null ? '-' : (top && top.points > 0 ? esc(top.label) : (e.model_score >= D.thresholds.high ? 'AI profile' : 'None'));
+        return `<tr onclick="openDetail('${esc(e.staff_id)}')">
+            <td class="person">${esc(e.name)}<small>${esc(e.staff_id)} · ${esc(e.department)}${e.position ? ' · ' + esc(e.position) : ''}</small></td>
+            <td>${meter(e.composite_score, e.risk_level)}</td><td><span class="tag ${cls(e.risk_level)}">${e.risk_level}</span></td>
+            <td>${e.model_score === null ? '<span class="muted" style="font-size:12px">not run</span>' : fx(e.model_score)}</td><td>${fx(e.behavior_score)}</td>
+            <td style="white-space:nowrap">${spark([...e.history, ...(e.composite_score !== null ? [e.composite_score] : [])])} ${delta(e.delta)}</td>
+            <td>${driver}</td>
+            <td>${e.followup ? `<span class="tag ${['Open', 'In Progress'].includes(e.followup.status) ? 'blue' : 'na'}">${esc(e.followup.status)}</span>` : (e.risk_level === 'High' ? '<span class="tag high">Needed</span>' : '<span class="muted" style="font-size:12px">-</span>')}</td></tr>`;
+    }).join('') : '<tr><td colspan="8"><div class="empty-state">No employees match your filters.</div></td></tr>';
+}
+
+
+const WLABEL = { sentiment: 'Mood / sentiment', attendance: 'Punctuality', overtime: 'Workload / overtime', leave: 'Leave pattern', kpi: 'KPI performance', tenure: 'Tenure', oneonone: '1-on-1 meetings' };
+async function renderWeights() {
+    const root = document.getElementById('view-root');
+    root.innerHTML = '<div class="loading-message">Loading…</div>';
+    let W;
+    try { W = await api('/api/hr/turnover/weights'); } catch (e) { root.innerHTML = '<div class="empty error">' + esc(e.message) + '</div>'; return; }
+    const keys = Object.keys(WLABEL);
+    root.innerHTML = `<div class="card"><h3>Behaviour score: maximum points per factor</h3>
+        <p class="sub">The behaviour score (from real attendance, leave, mood, KPI, tenure and 1-on-1 data) is out of 100. Decide how many points each factor can contribute. The 7 numbers must add up to 100. A change only affects scores calculated afterwards; past history is not rewritten.</p>
+        <div class="table-wrap"><table><thead><tr><th>Factor</th><th style="width:140px">Max points</th><th>Default</th></tr></thead><tbody>
+        ${keys.map(k => `<tr><td>${esc(WLABEL[k])}</td><td><input type="number" min="0" max="60" step="1" class="filter-select" data-w="${k}" value="${W.weights[k]}" style="width:100px"></td><td>${W.defaults[k]}</td></tr>`).join('')}
+        <tr><td><b>Total</b></td><td><b id="w-total"></b></td><td>100</td></tr></tbody></table></div>
+        <div style="display:flex;gap:10px;margin-top:14px;align-items:center"><button class="btn btn-primary" id="w-save">Save</button><button class="btn" id="w-reset">Reset to default</button><span id="w-msg" class="muted"></span></div></div>`;
+    const inputs = [...root.querySelectorAll('[data-w]')];
+    const total = () => inputs.reduce((a, i) => a + (Number(i.value) || 0), 0);
+    const upd = () => { const t = total(), el = document.getElementById('w-total'); el.textContent = t; el.style.color = t === 100 ? '#059669' : '#dc2626'; document.getElementById('w-save').disabled = t !== 100; };
+    inputs.forEach(i => i.oninput = upd); upd();
+    document.getElementById('w-reset').onclick = () => { inputs.forEach(i => i.value = W.defaults[i.dataset.w]); upd(); };
+    document.getElementById('w-save').onclick = async () => {
+        const weights = {}; inputs.forEach(i => weights[i.dataset.w] = Number(i.value));
+        try { const r = await api('/api/hr/turnover/weights', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ weights }) });
+              toast(r.message, 'success'); await loadInsights(); VIEW = 'weights'; setTab(); render(); }
+        catch (e) { toast(e.message, 'error'); }
+    };
+}
+
+function renderDept() {
+    const list = D.departments, max = Math.max(...list.map(d => d.avg), 1);
+    document.getElementById('view-root').innerHTML = `<div class="card"><h3>Risk by Department</h3><p class="sub">Average composite risk per department. Spot teams where attrition pressure is building.</p>
+        <div class="table-wrap"><table><thead><tr><th>Department</th><th>Employees</th><th>Average risk</th><th>High-risk</th></tr></thead><tbody>${list.length ? list.map(d => {
+            const lv = d.avg >= D.thresholds.high ? 'High' : d.avg >= D.thresholds.medium ? 'Medium' : 'Low';
+            return `<tr><td class="person">${esc(d.name)}</td><td>${d.count}</td><td>${meter(d.avg, lv)}</td><td>${d.high ? `<span class="tag high">${d.high}</span>` : '<span class="tag na">0</span>'}</td></tr>`;
+        }).join('') : '<tr><td colspan="4"><div class="empty-state">No analysed employees yet. Click "Run Full Analysis".</div></td></tr>'}</tbody></table></div></div>`;
+}
+
+function renderModel() {
+    const root = document.getElementById('view-root');
+    if (!METRICS) { root.innerHTML = '<div class="empty">Model metrics are not available yet. Run <code>dataset/train_model.py</code> once - it now writes <code>model_metrics.json</code>.</div>'; return; }
+    const m = METRICS, c = m.confusion_matrix, maxImp = Math.max(...m.top_features.map(f => f.importance), 0.01);
+    root.innerHTML = `
+        <div class="model-note"><i class="fa-solid fa-circle-info"></i> <b>How to read this:</b> with a precision of ${m.precision}%, about ${Math.round(100 - m.precision)} of every 100 employees flagged by the model alone are false alarms, while it catches ${m.recall}% of people who really left in the test data. That is why PeopleHub never relies on the model alone - it blends in real behaviour signals and asks HR to review before acting.</div>
+        <div class="metric-grid">
+            <div class="tile"><small>Accuracy</small><b>${m.accuracy}%</b><span>correct overall</span></div>
+            <div class="tile"><small>Recall</small><b>${m.recall}%</b><span>real leavers caught</span></div>
+            <div class="tile"><small>Precision</small><b>${m.precision}%</b><span>flagged who really leave</span></div>
+            <div class="tile"><small>F1 score</small><b>${m.f1}%</b><span>precision/recall balance</span></div>
+        </div>
+        <div class="two-col">
+            <div class="card"><h3>Confusion Matrix</h3><p class="sub">${m.testing_records} held-out test employees</p>
+                <div class="matrix"><div class="h"></div><div class="h">Predicted stay</div><div class="h">Predicted leave</div>
+                <div class="h">Actually stayed</div><div class="ok">${c.tn}<small>correct</small></div><div class="bad">${c.fp}<small>false alarm</small></div>
+                <div class="h">Actually left</div><div class="bad">${c.fn}<small>missed</small></div><div class="ok">${c.tp}<small>correct</small></div></div></div>
+            <div class="card"><h3>What the model looks at</h3><p class="sub">Most influential profile fields</p>
+                ${m.top_features.map(f => `<div class="factor"><div class="top"><span>${esc(f.feature)}</span><span>${(f.importance * 100).toFixed(1)}%</span></div><div class="meter"><div class="track"><div class="fill low" style="background:#4f46e5;width:${f.importance / maxImp * 100}%"></div></div></div></div>`).join('')}</div>
+        </div>
+        <div class="card"><h3>About the model</h3><p class="sub" style="margin-bottom:6px">${esc(m.model)} · trained ${esc(m.trained_at)} on ${m.training_records} records (${m.attrition_rate_in_data}% attrition in the data).</p>
+            <p class="muted" style="font-size:13px;line-height:1.6">The model is trained on the public IBM HR Analytics sample dataset, not on this company's own history. Once enough real resignations are recorded here (use the <b>Resigned</b> follow-up status), retrain it with company data to make predictions more accurate.</p></div>`;
+}
+
+/* ---------------- 详情 ---------------- */
+function closeDetail() { if (chart) { chart.destroy(); chart = null; } document.getElementById('detail-modal').classList.remove('show'); }
+document.getElementById('detail-modal').addEventListener('click', e => { if (e.target.id === 'detail-modal') closeDetail(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+async function openDetail(id) {
+    const e = D.employees.find(x => x.staff_id === id); if (!e) return; CUR = e;
+    document.getElementById('d-title').textContent = e.name;
+    document.getElementById('d-sub').textContent = `${e.staff_id} · ${e.department}${e.position ? ' · ' + e.position : ''}`;
+    const blendTxt = e.composite_score === null ? 'Not enough data yet' : (e.model_weight !== null ? `${Math.round(e.model_weight * 100)}% model + ${Math.round((1 - e.model_weight) * 100)}% behaviour` : 'Behaviour signals only (AI model not run)');
+    const rec = e.recommendation;
+    document.getElementById('d-body').innerHTML = `
+        <div class="tiles">
+            <div class="tile"><small>Composite risk</small><b>${fx(e.composite_score)}</b><span class="tag ${cls(e.risk_level)}">${e.risk_level}</span> ${delta(e.delta)}<span>${blendTxt}</span></div>
+            <div class="tile"><small>AI model</small><b>${e.model_score === null ? '-' : fx(e.model_score)}</b><span>${e.model_score === null ? 'Not run (needs an approved AI profile)' : 'Prediction: ' + esc(e.model_prediction || '')}</span>
+                <button class="btn" style="margin-top:8px" onclick="runModel('${esc(e.staff_id)}')"><i class="fa-solid fa-wand-magic-sparkles"></i> ${e.model_score === null ? 'Run model' : 'Run again'}</button></div>
+            <div class="tile"><small>Behaviour signals</small><b>${fx(e.behavior_score)}</b><span>Data confidence: ${e.confidence}</span></div>
+        </div>
+        <div class="two-col" style="margin-bottom:0">
+            <div><h3 style="font-size:15px;margin-bottom:12px">Why this score</h3>
+                ${e.factors.map(f => `<div class="factor"><div class="top"><span>${esc(f.label)}</span><span>${f.points} / ${f.max}</span></div>
+                    <div class="meter"><div class="track"><div class="fill ${(f.max ? f.points / f.max : 0) >= .6 ? 'high' : (f.max ? f.points / f.max : 0) >= .3 ? 'medium' : 'low'}" style="width:${Math.max(2, (f.max ? f.points / f.max : 0) * 100)}%"></div></div></div><small>${esc(f.detail)}</small></div>`).join('')}</div>
+            <div><h3 style="font-size:15px;margin-bottom:12px">Risk over time</h3><div class="chart-box" style="height:220px"><canvas id="hist-chart"></canvas></div>
+                <h3 style="font-size:15px;margin:18px 0 10px">Recommended actions</h3>
+                ${rec ? `<span class="tag ${cls(e.risk_level)} urgency">${esc(rec.urgency)}</span>${rec.actions.length ? rec.actions.map(a => `<div class="action"><i class="fa-solid fa-lightbulb" style="margin-top:3px"></i><div><b>${esc(a.factor)}</b>${esc(a.action)}</div></div>`).join('') : '<p class="muted" style="font-size:13px">No concerning signals right now.</p>'}` : '<p class="muted" style="font-size:13px">Not enough data to recommend anything yet.</p>'}</div>
+        </div>
+        <h3 style="font-size:15px;margin:22px 0 10px">Follow-up</h3>
+        <div class="fu-form">
+            <select id="fu-status" class="filter-select" aria-label="Status">${['Open', 'In Progress', 'Retained', 'Resigned', 'Dismissed'].map(s => `<option ${e.followup && e.followup.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+            <input id="fu-owner" class="filter-select" placeholder="Owner (e.g. manager name)" value="${esc((e.followup && e.followup.owner) || user.name || '')}" aria-label="Owner">
+            <input id="fu-note" class="filter-select" placeholder="Note, e.g. 1-on-1 booked on Friday" aria-label="Note">
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="muted" style="font-size:12px">Open = action planned · Retained = concern resolved · Resigned also marks the employee as resigned · Dismissed = false alarm</span><button class="btn btn-primary" onclick="saveFollowup()">Save follow-up</button></div>
+        <div id="fu-list" style="margin-top:14px"></div>`;
+    document.getElementById('detail-modal').classList.add('show');
+    try {
+        const h = await api('/api/hr/turnover/history/' + encodeURIComponent(id));
+        drawHistory(h.snapshots, e);
+        document.getElementById('fu-list').innerHTML = h.followups.length ? h.followups.map(f => `<div class="fu-item"><b>${esc(f.status)}</b>${f.owner ? ' · ' + esc(f.owner) : ''}${f.note ? ' - ' + esc(f.note) : ''}<small>${new Date(f.created_at).toLocaleString()}</small></div>`).join('') : '';
+    } catch (err) { drawHistory([], e); }
+}
+function drawHistory(snaps, e) {
+    const box = document.getElementById('hist-chart'); if (!box) return;
+    if (snaps.length < 2) { box.parentElement.innerHTML = '<div class="empty-state">Not enough history yet. Each "Run Full Analysis" saves a snapshot, so a trend line appears after two runs.</div>'; return; }
+    if (typeof Chart === 'undefined') { box.parentElement.innerHTML = '<div class="empty">Chart could not be loaded.</div>'; return; }
+    const labels = snaps.map(s => String(s.snap_date).slice(0, 10));
+    const ds = (label, key, color, dash) => ({ label, data: snaps.map(s => s[key] === null ? null : Number(s[key])), borderColor: color, backgroundColor: color, tension: .3, borderWidth: 2, pointRadius: 3, borderDash: dash || [] });
+    chart = new Chart(box.getContext('2d'), { type: 'line', data: { labels, datasets: [ds('Composite', 'composite_score', '#ef4444'), ds('AI model', 'model_score', '#4f46e5', [5, 4]), ds('Behaviour', 'behavior_score', '#0ea5e9', [5, 4])] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } }, plugins: { legend: { position: 'bottom' } }, spanGaps: true } });
+}
+
+async function saveFollowup() {
+    if (!CUR) return;
+    const status = document.getElementById('fu-status').value;
+    if (status === 'Resigned' && !await uiConfirm(`Mark ${CUR.name} as resigned? They will be removed from active employee lists.`, { title: 'Confirm resignation', okText: 'Mark resigned', danger: true })) return;
+    try {
+        await post('/api/hr/turnover/followup', { staff_id: CUR.staff_id, status, owner: document.getElementById('fu-owner').value, note: document.getElementById('fu-note').value });
+        toast('Follow-up saved.', 'success'); const id = CUR.staff_id;
+        await loadInsights();
+        if (status !== 'Resigned') openDetail(id); else closeDetail();
+    } catch (e) { toast(e.message, 'error'); }
+}
+async function runModel(id) {
+    try {
+        await post('/api/hr/turnover/predict/' + encodeURIComponent(id));
+        await loadInsights(); openDetail(id);
+        toast('AI prediction updated.', 'success');
+    } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ---------------- 全员分析 ---------------- */
+async function runFullAnalysis() {
+    if (!D || !D.employees.length) return;
+    const btn = document.getElementById('runAllBtn'); btn.disabled = true;
+    let ok = 0, skipped = 0, i = 0;
+    for (const e of D.employees) {
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Analysing ${++i}/${D.employees.length}`;
+        try { await post('/api/hr/turnover/predict/' + encodeURIComponent(e.staff_id)); ok++; } catch (err) { skipped++; } // 没有已批准 AI 档案的会被跳过
+    }
+    btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Saving snapshot...';
+    try { await post('/api/hr/turnover/snapshot'); } catch (e) { console.error(e); }
+    await loadInsights();
+    btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Run Full Analysis';
+    toast(`AI model ran for ${ok} employee(s)${skipped ? `; ${skipped} skipped (no approved AI profile - their score uses behaviour signals only)` : ''}. Today's risk snapshot was saved.`, 'success');
+}
+
+loadInsights();
+</script>
+</body>
+</html>

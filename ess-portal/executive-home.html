@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Team Overview - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="executive" data-active="executive-home.html"></aside>
+<script src="sidebar.js"></script>
+    <script defer src="home-widgets.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Team Overview</h1><p id="sub">Your team at a glance.</p></div></div>
+        <div class="stats" id="stats"><div class="loading-message" style="grid-column:1/-1">Loading…</div></div>
+        <div class="split" style="grid-template-columns:1fr 1fr">
+            <div class="card"><h3 style="margin-bottom:12px">Waiting for your approval</h3><div id="pending"><div class="loading-message">Loading…</div></div></div>
+            <div class="card"><h3 style="margin-bottom:12px">What you can do</h3><div id="perms"></div></div>
+        </div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['executive', 'director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const denied = m => `<div class="empty"><i class="fa-solid fa-lock" style="color:#ef4444"></i> ${esc(m)}</div>`;
+
+function stat(label, val, icon, hint) {
+    return `<div class="stat-card"><div class="avatar" style="width:46px;height:46px;font-size:18px"><i class="fa-solid ${icon}"></i></div>
+        <div class="stat-info"><h3>${label}</h3><div class="value">${val}</div>${hint ? `<small style="color:var(--ph-muted);font-size:12px">${hint}</small>` : ''}</div></div>`;
+}
+(async () => {
+    try {
+        const [d, me] = await Promise.all([PHX.api('/api/exec/dashboard'), PHX.api('/api/exec/me')]);
+        $('sub').textContent = `Welcome back, ${me.user.name}. ${me.user.role === 'director' ? 'Company-wide view.' : (me.user.department || '') + ' team.'}`;
+        const p = d.permissions, n = v => (v === undefined || v === null) ? '<span style="color:#94a3b8">locked</span>' : v;
+        $('stats').innerHTML =
+            stat('Team members', d.teamSize, 'fa-people-group') +
+            stat('Pending leave', p['leave.view_team'] ? d.pendingLeaves : n(), 'fa-calendar-check', p['leave.view_team'] ? 'Needs your decision' : 'Ask HR to enable') +
+            stat('On leave today', p['leave.view_team'] ? d.onLeaveToday : n(), 'fa-umbrella-beach') +
+            stat('Avg KPI', p['kpi.view_team'] ? (d.avgKpi == null ? '-' : d.avgKpi + '%') : n(), 'fa-chart-pie', p['attendance.view_team'] && d.lateRateMonth != null ? `Late rate this month: ${d.lateRateMonth}%` : '');
+        const labels = { 'leave.view_team': 'View team leave', 'leave.approve': 'Approve / reject leave', 'attendance.view_team': 'View team attendance',
+            'kpi.view_team': 'View team KPI', 'kpi.score_team': 'Enter KPI scores', 'risk.view_team': 'View turnover risk', 'payslip.view_status': 'View payslip status' };
+        $('perms').innerHTML = Object.keys(labels).map(k => `<div class="perm-row"><div class="tx"><div class="t1">${labels[k]}</div></div>
+            <span class="pill ${p[k] ? 'ok' : 'bad'}">${p[k] ? 'Allowed' : 'Off'}</span></div>`).join('');
+        if (p['leave.view_team']) {
+            const l = await PHX.api('/api/exec/leaves?status=pending');
+            $('pending').innerHTML = l.leaves.length ? l.leaves.slice(0, 6).map(x => `<div class="perm-row"><div class="tx"><div class="t1">${esc(x.name)}</div>
+                <div class="t2">${esc(x.leave_type)} · ${esc(PHX.fmtDate(x.start_date))} → ${esc(PHX.fmtDate(x.end_date))} (${Number(x.days)}d)</div></div></div>`).join('')
+                + `<a class="btn btn-primary btn-sm" href="exec-leaves.html" style="margin-top:14px">Review all</a>` : '<div class="empty">No pending requests.</div>';
+        } else $('pending').innerHTML = denied('Leave access is turned off for your account.');
+    } catch (e) { $('stats').innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`; }
+})();
+
+}
+</script>
+</body>
+</html>

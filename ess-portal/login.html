@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PeopleHub - Login Portal</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="public.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body class="auth-page">
+<div class="bg-slider" aria-hidden="true">
+    <div class="bg-slide active" style="background-image:url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1920&auto=format&fit=crop')"></div>
+    <div class="bg-slide" style="background-image:url('https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=1920&auto=format&fit=crop')"></div>
+    <div class="bg-slide" style="background-image:url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?q=80&w=1920&auto=format&fit=crop')"></div>
+</div>
+<div class="bg-overlay"></div>
+<div class="auth-layout">
+    <div class="welcome-text">
+            <h1>Welcome to PeopleHub</h1>
+            <p>Your comprehensive HR management solution. Manage employees, track attendance, and streamline your workforce efficiently.</p>
+        </div>
+
+    <main class="auth-card">
+        <a href="index.html" class="back-home"><i class="fa-solid fa-arrow-left"></i> Back to Home</a>
+        <div class="logo-section">
+                <div class="logo-icon"><i class="fa-regular fa-heart"></i></div>
+                <h2>PeopleHub</h2>
+                <p>HR Management for Modern Teams</p>
+            </div>
+        <h2 class="card-title">Sign in</h2>
+        <p class="subtitle">Enter your Staff ID and password to continue</p>
+
+        <form id="login-form" onsubmit="handleLogin(event)">
+            <div class="input-group">
+                <label for="staff-id">Staff ID</label>
+                <input type="text" id="staff-id" placeholder="e.g. EMP001" required autocomplete="username">
+            </div>
+            <div class="input-group">
+                <label for="password">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" placeholder="Enter password" required autocomplete="current-password">
+                    <i class="fa-regular fa-eye-slash toggle-password" onclick="togglePassword()" role="button" aria-label="Show or hide password"></i>
+                </div>
+            </div>
+            <div style="text-align:right;margin:-6px 0 4px"><a href="forgot-password.html" style="font-size:13px;font-weight:600;color:var(--ph-primary);text-decoration:none">Forgot password?</a></div>
+            <button type="submit" class="submit-btn" id="submit-btn">Sign In</button>
+        </form>
+        <p class="form-footer">New here? <a href="register.html">Create an account</a></p>
+    </main>
+</div>
+<script>
+    const bgSlides = document.querySelectorAll('.bg-slide');
+    let bgIndex = 0;
+    setInterval(() => {
+        bgSlides[bgIndex].classList.remove('active');
+        bgIndex = (bgIndex + 1) % bgSlides.length;
+        bgSlides[bgIndex].classList.add('active');
+    }, 5000);
+</script>
+<script>
+        function togglePassword() {
+        const pwdInput = document.getElementById('password');
+        const icon = document.querySelector('.toggle-password');
+
+        if (pwdInput.type === 'password') {
+        pwdInput.type = 'text';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+        } else {
+        pwdInput.type = 'password';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+        }
+        }
+
+        async function handleLogin(e) {
+        e.preventDefault();
+
+        const staffId = document.getElementById('staff-id').value.trim();
+        const password = document.getElementById('password').value;
+        const submitBtn = document.getElementById('submit-btn');
+
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Signing in...';
+
+        try {
+        const response = await fetch(PH_ORIGIN + '/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ staffId, password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+        alert('❌ ' + (data.error || 'Login failed. Please try again.'));
+        return;
+        }
+
+        if (!data.user || !data.redirect) {
+        alert('Login response is incomplete. Please contact the system administrator.');
+        return;
+        }
+
+        localStorage.setItem('loggedInUser', JSON.stringify(data.user));
+        try { if (data.token) localStorage.setItem('phToken', data.token); else localStorage.removeItem('phToken'); } catch (e) {}
+        window.location.href = data.redirect;
+
+        } catch (error) {
+        console.error('Login error:', error);
+        alert('Failed to connect to server. Please make sure the PeopleHub backend is running.');
+        } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Sign In';
+        }
+        }
+    </script>
+</body>
+</html>

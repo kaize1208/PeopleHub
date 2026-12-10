@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Monthly Report - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr" data-active="hr-reports.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Monthly Report</h1><p id="sub">On the 1st of each month PeopleHub emails an HR summary to HR and a team performance report (attendance, leave, KPI of each team member) to every executive. No salary information is included.</p></div><div id="headAct"></div></div>
+        <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="st"></div>
+        <div class="toolbar"><input type="month" id="m"><button class="btn" id="pv"><i class="fa-regular fa-eye"></i> Preview HR summary</button><select id="ex" class="filter-select"><option value="">Executive report…</option></select><button class="btn" id="test"><i class="fa-regular fa-paper-plane"></i> Send test to me</button><button class="btn btn-primary" id="send"><i class="fa-solid fa-envelope"></i> Send to selected</button></div>
+        <div class="card" style="padding:16px 20px;margin-bottom:16px"><b>Who should receive the email?</b>
+            <div style="margin:8px 0"><label><input type="checkbox" id="rHr" checked> HR summary to HR staff</label></div>
+            <div style="font-size:13px;color:#64748b;margin-bottom:6px">Team performance report to executives (tick the people, or a whole department):</div>
+            <div id="rList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px"></div></div>
+        <div class="card" style="padding:20px;margin-bottom:20px" id="prev"><div class="empty">Choose a month and press Preview.</div></div>
+        <h3 style="margin:0 0 10px">Sent reports</h3><div class="card table-container" style="padding:0"><table><thead><tr><th>Month</th><th>Sent</th><th>Emails</th></tr></thead><tbody id="log"></tbody></table></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['hr','hr_admin'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+const d0 = new Date(); d0.setMonth(d0.getMonth() - 1); $('m').value = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0');
+async function log() {
+    try { const d = await PHX.api('/api/hr/reports/monthly/log');
+        $('st').innerHTML = `<div class="stat"><small>Automatic sending</small><strong>${d.enabled ? 'On' : 'Off'}</strong></div><div class="stat"><small>Email service</small><strong>${d.emailConfigured ? 'Connected' : 'Not set up'}</strong></div><div class="stat"><small>Reports sent</small><strong>${d.log.length}</strong></div>`;
+        $('log').innerHTML = d.log.length ? d.log.map(l => `<tr><td>${esc(l.period)}</td><td>${esc(new Date(l.sent_at).toLocaleString('en-GB'))}</td><td>${l.recipients}</td></tr>`).join('') : `<tr><td colspan="3">${empty('Nothing sent yet.')}</td></tr>`;
+    } catch (e) { $('log').innerHTML = `<tr><td colspan="3">${err(e)}</td></tr>`; } }
+$('pv').onclick = async () => { $('prev').innerHTML = '<div class="loading-message">Building…</div>'; try { const d = await PHX.api('/api/hr/reports/monthly/preview?month=' + $('m').value); $('prev').innerHTML = d.html; } catch (e) { $('prev').innerHTML = err(e); } };
+async function send(testOnly) {
+    const ids = [...document.querySelectorAll('.rx:checked')].map(c => c.value), hr = $('rHr').checked;
+    if (!testOnly && !hr && !ids.length) { PHX.toast('Tick at least one recipient.', 'error'); return; }
+    if (!testOnly && !(await uiConfirm('Email the ' + $('m').value + ' report to ' + (hr ? 'HR staff' + (ids.length ? ' and ' : '') : '') + (ids.length ? ids.length + ' executive(s)' : '') + ' now?', { title: 'Send report', okText: 'Send' }))) return;
+    try { const d = await PHX.api('/api/hr/reports/monthly/send', { method: 'POST', body: { month: $('m').value, test_only: testOnly, include_hr: hr, exec_ids: ids } }); PHX.toast('Sent ' + d.sent + ' email(s).'); log(); } catch (e) { PHX.toast(e.message, 'error'); } }
+PHX.api('/api/hr/reports/monthly/executives').then(r => {
+    $('ex').innerHTML += r.executives.map(e => `<option value="${esc(e.staff_id)}">${esc(e.name)} (${esc(e.department || '-')})</option>`).join('');
+    const g = {}; r.executives.forEach(e => (g[e.department || 'No department'] = g[e.department || 'No department'] || []).push(e));
+    $('rList').innerHTML = Object.keys(g).map(d => `<div style="grid-column:1/-1;margin-top:6px"><label><b><input type="checkbox" data-dept="${esc(d)}"> ${esc(d)}</b></label></div>` +
+        g[d].map(e => `<label style="margin-left:18px"><input type="checkbox" class="rx" data-d="${esc(d)}" value="${esc(e.staff_id)}" ${e.has_email ? '' : 'disabled'}> ${esc(e.name)}${e.has_email ? '' : ' (no email)'}</label>`).join('')).join('');
+    $('rList').onchange = ev => { const t = ev.target; if (t.dataset.dept) document.querySelectorAll('.rx[data-d="' + CSS.escape(t.dataset.dept) + '"]:not(:disabled)').forEach(c => c.checked = t.checked); };
+}).catch(() => {});
+$('ex').onchange = async () => { if (!$('ex').value) return; $('prev').innerHTML = '<div class="loading-message">Building…</div>'; try { const d = await PHX.api('/api/hr/reports/monthly/exec-preview?staff_id=' + encodeURIComponent($('ex').value) + '&month=' + $('m').value); $('prev').innerHTML = d.html; } catch (e) { $('prev').innerHTML = err(e); } };
+$('test').onclick = () => send(true); $('send').onclick = () => send(false); log();
+}
+</script>
+</body>
+</html>

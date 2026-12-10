@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Team Goals & 1-on-1 - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="executive" data-active="exec-oneonone.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Team Goals & 1-on-1</h1><p id="sub">Set goals with your people and keep notes from your 1-on-1s. Low mood scores and long gaps feed into the turnover risk signal.</p></div><div id="headAct"></div></div>
+        <div class="toolbar"><select id="who" style="min-width:280px"></select><button class="btn btn-primary" id="addG"><i class="fa-solid fa-bullseye"></i> Set a goal</button><button class="btn btn-primary" id="addO"><i class="fa-solid fa-comments"></i> Log a 1-on-1</button></div>
+        <div id="body"></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['executive','director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+let team = [];
+const cls = s => s === 'Achieved' ? 'ok' : s === 'Missed' ? 'bad' : s === 'Agreed' ? 'info' : 'warn';
+const face = m => m ? ['😞', '🙁', '😐', '🙂', '😄'][m - 1] : '';
+async function load() {
+    const id = $('who').value; if (!id) return;
+    $('body').innerHTML = '<div class="loading-message">Loading…</div>';
+    try {
+        const [g, o] = await Promise.all([PHX.api('/api/team/goals/' + encodeURIComponent(id)), PHX.api('/api/team/oneonones/' + encodeURIComponent(id))]);
+        $('body').innerHTML = `<h3 style="margin:8px 0 10px">Goals</h3>${g.goals.length ? g.goals.map(x => `<div class="card" style="padding:14px 18px;margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${esc(x.title)}</b><span class="pill ${cls(x.status)}">${esc(x.status)}</span><span style="color:var(--ph-muted);font-size:12px">${esc(x.period)} · ${x.progress}%</span>
+            <span style="margin-left:auto;display:flex;gap:6px">${x.status === 'Draft' ? `<button class="btn btn-ok btn-sm" data-g="${x.id}" data-s="Agreed">Agree</button>` : ''}${['Draft', 'Agreed'].includes(x.status) ? `<button class="btn btn-sm" data-g="${x.id}" data-s="Achieved">Achieved</button><button class="btn btn-sm" data-g="${x.id}" data-s="Missed">Missed</button>` : ''}</span></div>
+            ${x.target ? `<div style="font-size:12px;color:var(--ph-muted);margin-top:4px">Target: ${esc(x.target)}</div>` : ''}</div>`).join('') : empty('No goals set yet.')}
+            <h3 style="margin:24px 0 10px">1-on-1 history</h3>${o.meetings.length ? o.meetings.map(m => `<div class="card" style="padding:14px 18px;margin-bottom:10px"><div style="font-size:12px;color:var(--ph-muted)">${esc(PHX.fmtDate(m.meeting_date))} · ${esc(m.manager_name || '')} ${m.mood ? ' · Mood ' + face(m.mood) + ' ' + m.mood + '/5' : ''}${m.next_date ? ' · next ' + esc(PHX.fmtDate(m.next_date)) : ''}</div><div style="white-space:pre-line;margin-top:6px;font-size:14px">${esc(m.summary)}</div>${m.action_items ? `<div style="margin-top:6px;font-size:13px;color:#475569"><b>Actions:</b> <span style="white-space:pre-line">${esc(m.action_items)}</span></div>` : ''}</div>`).join('') : empty('No 1-on-1 notes yet.')}`;
+    } catch (e) { $('body').innerHTML = err(e); }
+}
+PHX.api('/api/exec/team').then(d => { team = d.team; $('who').innerHTML = team.map(t => `<option value="${esc(t.staff_id)}">${esc(t.name)} - ${esc(t.department || '')}</option>`).join(''); if (team.length) load(); else $('body').innerHTML = empty('No team members.'); }).catch(e => $('body').innerHTML = err(e));
+$('who').onchange = load;
+$('addG').onclick = async () => { const v = await PHX.modal('Set a goal', [{ name: 'period', label: 'Period', required: true, value: new Date().getFullYear() + '-H' + (new Date().getMonth() < 6 ? 1 : 2) }, { name: 'title', label: 'Goal', required: true }, { name: 'target', label: 'Target / measure' }, { name: 'description', label: 'Details', type: 'textarea' }], 'Save');
+    if (v) try { await PHX.api('/api/goals', { method: 'POST', body: { ...v, staff_id: $('who').value } }); load(); } catch (x) { PHX.toast(x.message, 'error'); } };
+$('addO').onclick = async () => { const v = await PHX.modal('Log a 1-on-1', [{ name: 'meeting_date', label: 'Date', type: 'date', value: new Date().toISOString().slice(0, 10), required: true }, { name: 'mood', label: 'How did they seem? (1 = very low, 5 = great)', type: 'select', options: [{ value: '', label: 'Not rated' }, '1', '2', '3', '4', '5'] }, { name: 'summary', label: 'What did you discuss?', type: 'textarea', required: true }, { name: 'action_items', label: 'Action items', type: 'textarea' }, { name: 'next_date', label: 'Next 1-on-1', type: 'date' }], 'Save notes', 'The employee sees the summary and action items, but not your mood rating.');
+    if (v) try { await PHX.api('/api/team/oneonones', { method: 'POST', body: { ...v, staff_id: $('who').value } }); load(); } catch (x) { PHX.toast(x.message, 'error'); } };
+$('body').onclick = async e => { const b = e.target.closest('[data-g]'); if (!b) return; try { await PHX.api('/api/goals/' + b.dataset.g, { method: 'PUT', body: { status: b.dataset.s } }); load(); } catch (x) { PHX.toast(x.message, 'error'); } };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply for a Job - PeopleHub</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="public.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body class="auth-page">
+
+<div class="bg-slider">
+    <div class="bg-slide active" style="background-image: url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1920&auto=format&fit=crop');"></div>
+    <div class="bg-slide" style="background-image: url('https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1920&auto=format&fit=crop');"></div>
+    <div class="bg-slide" style="background-image: url('https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=1920&auto=format&fit=crop');"></div>
+</div>
+<div class="bg-overlay"></div>
+
+<div class="auth-layout center">
+<main class="auth-card wide">
+    <a href="index.html" class="back-home">
+        <i class="fa-solid fa-arrow-left"></i> Back to Home
+    </a>
+    <div class="logo-section">
+        <div class="logo-icon"><i class="fa-regular fa-heart"></i></div>
+        <h2>Join Our Team</h2>
+        <p>Submit your details and resume to apply for a position.</p>
+    </div>
+
+    <form id="apply-form" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" name="name" required placeholder="e.g. John Doe">
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" required placeholder="john@example.com">
+            </div>
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="text" name="phone" required placeholder="+60 12-345 6789">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Location (City/State)</label>
+                <input type="text" name="location" required placeholder="e.g. Kuala Lumpur">
+            </div>
+            <div class="form-group">
+                <label>Years of Experience</label>
+                <input type="number" name="experience" min="0" max="50" step="1" required placeholder="e.g. 3">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Position Applied For</label>
+            <select name="position" id="position-select" required>
+                <option value="" disabled selected hidden>Select a role...</option>
+                <option value="Accounts Executive">Accounts Executive</option>
+                <option value="Admin Clerk">Admin Clerk</option>
+                <option value="Delivery Assistant">Delivery Assistant</option>
+                <option value="Delivery Driver">Delivery Driver</option>
+                <option value="Forklift Operator">Forklift Operator</option>
+                <option value="HR Admin Clerk">HR Admin Clerk</option>
+                <option value="Machine Operator">Machine Operator</option>
+                <option value="Production Operator">Production Operator</option>
+                <option value="Purchasing Executive">Purchasing Executive</option>
+                <option value="QC Inspector">QC Inspector</option>
+                <option value="Sales Coordinator">Sales Coordinator</option>
+                <option value="Sales Executive">Sales Executive</option>
+                <option value="Storekeeper">Storekeeper</option>
+                <option value="Warehouse Assistant">Warehouse Assistant</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Skills (Select all that apply)</label>
+            <div class="dropdown-trigger" id="skills-trigger" onclick="toggleDropdown(event)">
+                <span id="skills-text">Select skills...</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Upload Resume (PDF)</label>
+            <input type="file" name="resume" accept=".pdf" required>
+        </div>
+        
+        <button type="submit" class="btn-submit">Submit Application</button>
+    </form>
+</main>
+</div>
+
+<!-- 下拉菜单被移到了这里，直接挂在 body 下，不再是卡片的子元素 -->
+<div class="dropdown-menu" id="skills-menu">
+    <input type="checkbox" id="s1" name="skills" value="5S / Lean" class="skill-checkbox"><label for="s1" class="skill-label">5S / Lean</label>
+    <input type="checkbox" id="s2" name="skills" value="AutoCount / SQL Accounting" class="skill-checkbox"><label for="s2" class="skill-label">AutoCount / SQL Accounting</label>
+    <input type="checkbox" id="s3" name="skills" value="Bookkeeping" class="skill-checkbox"><label for="s3" class="skill-label">Bookkeeping</label>
+    <input type="checkbox" id="s4" name="skills" value="Communication" class="skill-checkbox"><label for="s4" class="skill-label">Communication</label>
+    <input type="checkbox" id="s5" name="skills" value="Customer Service" class="skill-checkbox"><label for="s5" class="skill-label">Customer Service</label>
+    <input type="checkbox" id="s6" name="skills" value="Data Entry" class="skill-checkbox"><label for="s6" class="skill-label">Data Entry</label>
+    <input type="checkbox" id="s7" name="skills" value="Forklift License" class="skill-checkbox"><label for="s7" class="skill-label">Forklift License</label>
+    <input type="checkbox" id="s8" name="skills" value="GDL (Goods Driving Licence)" class="skill-checkbox"><label for="s8" class="skill-label">GDL (Goods Driving Licence)</label>
+    <input type="checkbox" id="s9" name="skills" value="HR Administration" class="skill-checkbox"><label for="s9" class="skill-label">HR Administration</label>
+    <input type="checkbox" id="s10" name="skills" value="Inventory Management" class="skill-checkbox"><label for="s10" class="skill-label">Inventory Management</label>
+    <input type="checkbox" id="s11" name="skills" value="Machine Operation" class="skill-checkbox"><label for="s11" class="skill-label">Machine Operation</label>
+    <input type="checkbox" id="s12" name="skills" value="Microsoft Excel" class="skill-checkbox"><label for="s12" class="skill-label">Microsoft Excel</label>
+    <input type="checkbox" id="s13" name="skills" value="OSH Awareness" class="skill-checkbox"><label for="s13" class="skill-label">OSH Awareness</label>
+    <input type="checkbox" id="s14" name="skills" value="Order Processing" class="skill-checkbox"><label for="s14" class="skill-label">Order Processing</label>
+    <input type="checkbox" id="s15" name="skills" value="Procurement" class="skill-checkbox"><label for="s15" class="skill-label">Procurement</label>
+    <input type="checkbox" id="s16" name="skills" value="Quality Inspection (QC)" class="skill-checkbox"><label for="s16" class="skill-label">Quality Inspection (QC)</label>
+    <input type="checkbox" id="s17" name="skills" value="Sales & Negotiation" class="skill-checkbox"><label for="s17" class="skill-label">Sales & Negotiation</label>
+    <input type="checkbox" id="s18" name="skills" value="Stock Taking" class="skill-checkbox"><label for="s18" class="skill-label">Stock Taking</label>
+    <input type="checkbox" id="s19" name="skills" value="Valid Driving Licence" class="skill-checkbox"><label for="s19" class="skill-label">Valid Driving Licence</label>
+</div>
+
+<script>
+    // 1. 背景轮播
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.bg-slide');
+    setInterval(() => {
+        slides[currentSlide].classList.remove('active');
+        currentSlide = (currentSlide + 1) % slides.length;
+        slides[currentSlide].classList.add('active');
+    }, 4000);
+
+    // 2. Position 下拉颜色
+    const positionSelect = document.getElementById('position-select');
+    positionSelect.addEventListener('change', function() {
+        this.style.color = this.value === "" ? '#94a3b8' : '#1e293b';
+    });
+
+    // 3. Skills 逻辑 (使用绝对坐标定位)
+    const skillsTrigger = document.getElementById('skills-trigger');
+    const skillsMenu = document.getElementById('skills-menu');
+    const skillsText = document.getElementById('skills-text');
+    const skillCheckboxes = document.querySelectorAll('input[name="skills"]');
+
+    function toggleDropdown(e) {
+        e.stopPropagation(); 
+        
+        const isShowing = skillsMenu.classList.contains('show');
+        
+        if (isShowing) {
+            skillsMenu.classList.remove('show');
+            skillsTrigger.classList.remove('active');
+        } else {
+            // 计算触发按钮在屏幕上的绝对位置
+            const rect = skillsTrigger.getBoundingClientRect();
+            skillsMenu.style.top = (rect.bottom + window.scrollY + 5) + 'px'; // 按钮底部 + 5px
+            skillsMenu.style.left = (rect.left + window.scrollX) + 'px';    // 按钮左边
+            skillsMenu.style.width = rect.width + 'px';                     // 和按钮同宽
+            
+            skillsMenu.classList.add('show');
+            skillsTrigger.classList.add('active');
+        }
+    }
+
+    // 点击空白处关闭
+    document.addEventListener('click', function(e) {
+        if (!skillsTrigger.contains(e.target) && !skillsMenu.contains(e.target)) {
+            skillsTrigger.classList.remove('active');
+            skillsMenu.classList.remove('show');
+        }
+    });
+
+    // 监听选中状态
+    function updateSkillText() {
+        const selected = Array.from(skillCheckboxes)
+                              .filter(cb => cb.checked)
+                              .map(cb => cb.value);
+
+        if (selected.length > 0) {
+            skillsText.innerText = selected.join(', ');
+            skillsTrigger.classList.add('has-value');
+        } else {
+            skillsText.innerText = 'Select skills...';
+            skillsTrigger.classList.remove('has-value');
+        }
+    }
+
+    skillCheckboxes.forEach(cb => {
+        cb.addEventListener('change', updateSkillText);
+    });
+
+    // 4. 表单提交逻辑
+    document.getElementById('apply-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const selectedSkills = Array.from(document.querySelectorAll('input[name="skills"]:checked'))
+                                     .map(cb => cb.value)
+                                     .join(', ');
+        formData.append('skills', selectedSkills);
+
+        fetch(PH_ORIGIN + '/api/apply', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.error) return alert("❌ " + data.error);
+            alert("✅ Application submitted successfully!");
+            this.reset();
+            positionSelect.style.color = '#94a3b8'; 
+            updateSkillText(); 
+        })
+        .catch(err => alert("Failed to connect to server."));
+    });
+</script>
+</body>
+</html>

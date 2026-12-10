@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Announcements - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr" data-active="hr-announcements.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Announcements</h1><p id="sub">Post company news. Turn on "needs confirmation" to see who has read it.</p></div><div id="headAct"></div></div>
+        <div class="toolbar"><button class="btn btn-primary" id="add"><i class="fa-solid fa-plus"></i> New announcement</button></div><div id="list"></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['hr','hr_admin'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+async function load() {
+    try {
+        const d = await PHX.api('/api/hr/announcements');
+        $('list').innerHTML = d.announcements.length ? d.announcements.map(a => `<div class="card" style="padding:18px 22px;margin-bottom:12px;opacity:${a.is_active ? 1 : .55}"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(a.title)}</b>${a.priority === 'important' ? '<span class="pill bad">Important</span>' : ''}<span class="chip">${esc({ all: 'Everyone', employees: 'Employees', managers: 'Managers' }[a.audience] || a.audience)}</span>${a.is_active ? '' : '<span class="pill">Hidden</span>'}
+            <span style="margin-left:auto;display:flex;gap:6px">${a.require_ack ? `<button class="btn btn-sm" data-acks="${a.id}"><i class="fa-solid fa-user-check"></i> ${a.acked}/${a.audience_size} confirmed</button>` : ''}<button class="btn btn-sm" data-tog="${a.id}" data-on="${a.is_active ? 0 : 1}">${a.is_active ? 'Hide' : 'Show again'}</button></span></div>
+            <div style="font-size:12px;color:var(--ph-muted);margin:4px 0 8px">${esc(PHX.fmtDate(a.created_at))}${a.expires_at ? ' · until ' + esc(PHX.fmtDate(a.expires_at)) : ''}</div><div style="white-space:pre-line;font-size:14px;color:#334155">${esc(a.body)}</div></div>`).join('') : empty('Nothing posted yet.', 'fa-solid fa-bullhorn');
+    } catch (e) { $('list').innerHTML = err(e); }
+}
+$('add').onclick = async () => { const v = await PHX.modal('New announcement', [{ name: 'title', label: 'Title', required: true }, { name: 'body', label: 'Message', type: 'textarea', required: true }, { name: 'audience', label: 'Who should see it', type: 'select', options: [{ value: 'all', label: 'Everyone' }, { value: 'employees', label: 'Employees only' }, { value: 'managers', label: 'Managers only' }] }, { name: 'priority', label: 'Priority', type: 'select', options: [{ value: 'normal', label: 'Normal' }, { value: 'important', label: 'Important' }] }, { name: 'expires_at', label: 'Show until (optional)', type: 'date' }, { name: 'require_ack', type: 'checkbox', label: '', text: 'People must confirm they have read it' }], 'Post');
+    if (v) try { await PHX.api('/api/hr/announcements', { method: 'POST', body: v }); PHX.toast('Announcement posted. Everyone in the audience has been notified.'); load(); } catch (x) { PHX.toast(x.message, 'error'); } };
+$('list').onclick = async e => {
+    const t = e.target.closest('[data-tog]'), a = e.target.closest('[data-acks]');
+    try {
+        if (t) { await PHX.api('/api/hr/announcements/' + t.dataset.tog, { method: 'PUT', body: { is_active: t.dataset.on === '1' } }); load(); }
+        if (a) { const d = await PHX.api('/api/hr/announcements/' + a.dataset.acks + '/acks'); const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.45)';
+            ov.innerHTML = `<div style="background:#fff;width:min(560px,100%);max-height:85vh;overflow:auto;border-radius:14px;padding:24px"><h3 style="margin:0 0 12px">Confirmations</h3><table><tbody>${d.people.map(p => `<tr><td><b>${esc(p.name)}</b><div style="font-size:11px;color:var(--ph-muted)">${esc(p.department || '')}</div></td><td>${p.acked_at ? `<span class="pill ok">Confirmed ${esc(PHX.fmtDate(p.acked_at))}</span>` : '<span class="pill warn">Not yet</span>'}</td></tr>`).join('')}</tbody></table><div style="text-align:right;margin-top:14px"><button class="btn">Close</button></div></div>`;
+            ov.onclick = x => { if (x.target === ov || x.target.tagName === 'BUTTON') ov.remove(); }; document.body.appendChild(ov); }
+    } catch (x) { PHX.toast(x.message, 'error'); }
+};
+load();
+}
+</script>
+</body>
+</html>

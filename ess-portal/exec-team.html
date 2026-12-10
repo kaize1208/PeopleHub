@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Team - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="executive" data-active="exec-team.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>My Team</h1><p id="sub">People who report to you.</p></div></div>
+        <div class="tabs" id="tabs">
+            <button class="active" data-tab="members">Members</button>
+            <button data-tab="pay">Payslip Status</button>
+            <button data-tab="risk">Turnover Risk</button>
+        </div>
+        <div class="card table-container" style="padding:0;overflow:auto"><table><thead id="thead"></thead><tbody id="rows"><tr><td><div class="loading-message">Loading…</div></td></tr></tbody></table></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['executive', 'director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const denied = m => `<div class="empty"><i class="fa-solid fa-lock" style="color:#ef4444"></i> ${esc(m)}</div>`;
+
+const views = {
+    members: { head: ['Name', 'Staff ID', 'Department', 'Position', 'Role'], url: '/api/exec/team', key: 'team',
+        row: r => [`<b>${esc(r.name)}</b>`, esc(r.staff_id), esc(r.department || '-'), esc(r.position || '-'), `<span class="pill ${r.role === 'executive' ? 'info' : ''}">${esc({hr:'HR',employee:'Employee',executive:'Executive',director:'Director'}[String(r.role||'').toLowerCase()]||r.role)}</span>`] },
+    pay: { head: ['Name', 'Month', 'Status'], url: '/api/exec/payslips', key: 'records',
+        row: r => [`<b>${esc(r.name)}</b>`, esc(String(r.pay_month).slice(0, 7)), PHX.statusPill(r.status)] },
+    risk: { head: ['Name', 'Department', 'Risk level', 'As of'], url: '/api/exec/risk', key: 'records',
+        row: r => [`<b>${esc(r.name)}</b>`, esc(r.department || '-'), `<span class="pill ${/high/i.test(r.risk_level) ? 'bad' : /med/i.test(r.risk_level) ? 'warn' : 'ok'}">${esc(r.risk_level)}</span>`, esc(PHX.fmtDate(r.snap_date))] }
+};
+async function show(name) {
+    const v = views[name];
+    $('thead').innerHTML = `<tr>${v.head.map(h => `<th>${h}</th>`).join('')}</tr>`;
+    $('rows').innerHTML = `<tr><td colspan="${v.head.length}"><div class="loading-message">Loading…</div></td></tr>`;
+    try {
+        const d = await PHX.api(v.url), list = d[v.key] || [];
+        $('rows').innerHTML = list.length ? list.map(r => `<tr>${v.row(r).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')
+            : `<tr><td colspan="${v.head.length}"><div class="empty">Nothing to show yet.</div></td></tr>`;
+    } catch (e) {
+        $('rows').innerHTML = `<tr><td colspan="${v.head.length}">${e.status === 403 ? denied(e.message) : `<div class="empty">${esc(e.message)}</div>`}</td></tr>`;
+    }
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b)); show(b.dataset.tab); });
+show('members');
+
+}
+</script>
+</body>
+</html>

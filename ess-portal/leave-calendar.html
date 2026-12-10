@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Leave Calendar - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="auto" data-active="leave-calendar.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Leave Calendar</h1><p id="sub">See who is away and when, so you can plan around it.</p></div><div id="headAct"></div></div>
+        <div class="toolbar"><button class="btn" id="prev"><i class="fa-solid fa-chevron-left"></i></button><b id="mlabel" style="min-width:150px;text-align:center;font-size:16px"></b><button class="btn" id="next"><i class="fa-solid fa-chevron-right"></i></button><button class="btn" id="today">Today</button><span id="scope" class="chip" style="margin-left:auto"></span></div>
+        <div class="card" style="padding:12px;overflow:auto"><div id="grid" style="display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));gap:4px;min-width:800px"></div></div>
+        <div id="legend" style="margin-top:12px;font-size:12px;color:var(--ph-muted)"><span class="pill ok">Approved</span> <span class="pill warn">Pending</span></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['employee','executive','director','hr'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+let cur = new Date(); cur.setDate(1);
+const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const ds = (y, m, d) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+async function load() {
+    $('mlabel').textContent = cur.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    try {
+        const d = await PHX.api('/api/calendar/leaves?month=' + ym(cur));
+        $('scope').textContent = d.scope === 'company' ? 'Whole company' : d.scope === 'team' ? 'Your team' : 'Your department';
+        const y = cur.getFullYear(), m = cur.getMonth() + 1, days = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+        const today = new Date(), todayS = ds(today.getFullYear(), today.getMonth() + 1, today.getDate());
+        let h = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<div style="text-align:center;font-size:12px;font-weight:700;color:var(--ph-muted);padding:6px">${x}</div>`).join('');
+        for (let i = 0; i < lead; i++) h += '<div></div>';
+        for (let day = 1; day <= days; day++) {
+            const s = ds(y, m, day), wk = ((lead + day - 1) % 7) >= 5;
+            const away = d.leaves.filter(l => String(l.start_date).slice(0, 10) <= s && String(l.end_date).slice(0, 10) >= s);
+            h += `<div style="min-height:92px;border:1px solid ${s === todayS ? '#4f46e5' : '#e2e8f0'};border-radius:8px;padding:6px;background:${wk ? '#f8fafc' : '#fff'}"><div style="font-size:12px;font-weight:700;color:${s === todayS ? '#4f46e5' : '#64748b'}">${day}</div>
+                ${away.slice(0, 3).map(l => `<div title="${esc(l.name)} - ${esc(l.leave_type)} (${esc(l.status)})" style="margin-top:3px;padding:2px 6px;border-radius:6px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:${String(l.status).toLowerCase() === 'approved' ? '#d1fae5' : '#fef3c7'};color:${String(l.status).toLowerCase() === 'approved' ? '#047857' : '#b45309'}">${esc(l.name.split(' ')[0])}</div>`).join('')}
+                ${away.length > 3 ? `<div style="font-size:11px;color:#64748b;margin-top:3px">+${away.length - 3} more</div>` : ''}</div>`;
+        }
+        $('grid').innerHTML = h;
+    } catch (e) { $('grid').innerHTML = err(e); }
+}
+$('prev').onclick = () => { cur.setMonth(cur.getMonth() - 1); load(); };
+$('next').onclick = () => { cur.setMonth(cur.getMonth() + 1); load(); };
+$('today').onclick = () => { cur = new Date(); cur.setDate(1); load(); };
+load();
+}
+</script>
+</body>
+</html>

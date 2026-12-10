@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Payslips - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ==========================================
+           基础重置与全屏锁定
+           ========================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+
+        /* ==========================================
+           1. 左侧固定侧边栏
+           ========================================== */
+        .sidebar {
+            width: 260px;
+            height: 100vh;
+            background-color: #0f172a;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            background-color: #3b82f6;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .sidebar-title h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .sidebar-title p {
+            font-size: 12px;
+            color: #94a3b8;
+            margin: 0;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin: 15px 25px 5px 25px;
+        }
+
+        .sidebar a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+            margin: 2px 10px;
+            border-radius: 8px;
+        }
+
+            .sidebar a:hover {
+                color: white;
+                background-color: rgba(255, 255, 255, 0.05);
+            }
+
+            .sidebar a.active {
+                background-color: rgba(255, 255, 255, 0.1);
+                color: #93c5fd;
+                font-weight: 600;
+            }
+
+                .sidebar a.active i {
+                    color: #93c5fd;
+                }
+
+            .sidebar a i {
+                width: 18px;
+                font-size: 16px;
+                flex-shrink: 0;
+            }
+
+        /* ==========================================
+           2. 右侧主区域
+           ========================================== */
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            height: 70px;
+            flex-shrink: 0;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px 50px;
+        }
+
+        /* ==========================================
+           Payslips 页面专属样式
+           ========================================== */
+        .payslip-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 25px;
+            align-items: start;
+        }
+
+        .breakdown-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .breakdown-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            margin: 20px 0 10px 0;
+            letter-spacing: 0.5px;
+        }
+
+        .payslip-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: #334155;
+        }
+
+            .payslip-row.deduction {
+                color: #ef4444;
+            }
+
+        .divider {
+            height: 1px;
+            background: #e2e8f0;
+            margin: 20px 0;
+        }
+
+        .net-pay-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .net-pay-value {
+            color: #2563eb;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 15px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        td {
+            padding: 15px;
+            font-size: 14px;
+            color: #1e293b;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .download-btn {
+            color: #94a3b8;
+            cursor: pointer;
+            transition: 0.2s;
+            background: none;
+            border: none;
+            font-size: 16px;
+        }
+
+            .download-btn:hover {
+                color: #3b82f6;
+            }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="payslip-template.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+
+    <!-- 固定侧边栏 (无 Switch 和 Logout) -->
+    <aside class="sidebar" data-portal="employee"></aside>
+    <script src="sidebar.js"></script>
+
+    <!-- 右侧包裹层 -->
+    <div class="main-wrapper">
+        <!-- 顶部 Header (无 Switch) -->
+        <div class="top-header">
+            <div></div>
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <a href="#" onclick="logout()" style="text-decoration: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #fef2f2; border: 1px solid #fecaca; color: #ef4444; border-radius: 8px; font-size: 13px; font-weight: 600; transition: all 0.2s;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </div>
+        </div>
+
+        <!-- 右侧内容滚动区 -->
+        <div class="content-area">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+            <div><h1 class="page-title">My Payslips</h1>
+            <p class="page-subtitle">View and download your monthly payslips</p></div>
+            <button id="eyeBtn" type="button" onclick="toggleAmt()" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:9px 14px;font-weight:600;font-size:13px;cursor:pointer;color:#334155"><i class="fa-regular fa-eye"></i> Show amounts</button>
+            </div>
+
+            <div class="payslip-grid">
+                <!-- 左侧：最新明细卡片 -->
+                <div class="breakdown-card" id="latest-payslip">
+                    <div class="breakdown-title"><i class="fa-regular fa-calendar"></i> <span id="latest-month">Loading...</span> Breakdown</div>
+                </div>
+
+                <!-- 右侧：历史表格 -->
+                <div class="table-container">
+                    <div style="padding: 25px; border-bottom: 1px solid #e2e8f0;">
+                        <h3 style="margin: 0; font-size: 16px; color: #0f172a;"><i class="fa-regular fa-file-lines"></i> Payslip History</h3>
+                        <p style="font-size: 13px; color: #64748b; margin-top: 5px;">Download your monthly salary statements</p>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr><th>Month</th><th>Gross</th><th>Deductions</th><th>Net Pay</th><th>Status</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="payslip-history-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser'));
+        if (!loggedInUser) window.location.href = "index.html";
+
+        const API_BASE = PH_ORIGIN;
+
+        function getPayrollRecords(responseData) {
+        if (Array.isArray(responseData)) return responseData;
+        if (Array.isArray(responseData?.records)) return responseData.records;
+        if (Array.isArray(responseData?.payroll)) return responseData.payroll;
+        if (Array.isArray(responseData?.data)) return responseData.data;
+        return [];
+        }
+
+        function parsePayMonth(payMonth, fallbackMonth, fallbackYear) {
+        const value = String(payMonth || '');
+        const match = value.match(/^(\d{4})-(\d{1,2})/);
+        if (match) {
+        const date = new Date(Number(match[1]), Number(match[2]) - 1, 1);
+        return {
+        month: date.toLocaleDateString('en-MY', { month: 'long' }),
+        year: Number(match[1])
+        };
+        }
+        return {
+        month: fallbackMonth || '-',
+        year: fallbackYear || ''
+        };
+        }
+
+        let hideAmt = sessionStorage.getItem('phHideAmt') !== '0';
+        function toggleAmt() {
+        hideAmt = !hideAmt; sessionStorage.setItem('phHideAmt', hideAmt ? '1' : '0');
+        const b = document.getElementById('eyeBtn'); if (b) b.innerHTML = hideAmt ? '<i class="fa-regular fa-eye"></i> Show amounts' : '<i class="fa-regular fa-eye-slash"></i> Hide amounts';
+        renderPayslipHistory(employeePayslips);
+        }
+        function amount(value) {
+        if (hideAmt) return '••••••';
+        const number = Number(value || 0);
+        return number.toLocaleString('en-MY', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+        });
+        }
+
+        function payrollValues(record) {
+        const basic = Number(record.basic_salary || 0);
+        const allowances = Number(record.allowances || 0);
+        const overtime = Number(record.overtime || 0);
+        const otherDeductions = Number(record.deductions || 0);
+        const epf = Number(record.epf || 0);
+        const socso = Number(record.socso || 0);
+        const eis = Number(record.eis || 0);
+        const pcb = Number(record.pcb || 0);
+        const gross = Number(record.gross_salary ?? (basic + allowances + overtime));
+        const totalDeductions = Number(record.total_deductions ?? (otherDeductions + epf + socso + eis + pcb));
+        const net = Number(record.net_salary ?? record.net_pay ?? (gross - totalDeductions));
+
+        return { basic, allowances, overtime, otherDeductions, epf, socso, eis, pcb, gross, totalDeductions, net };
+        }
+
+        function renderLatestPayslip(record) {
+        const period = parsePayMonth(record.pay_month, record.month, record.year);
+        const v = payrollValues(record);
+        document.getElementById('latest-payslip').innerHTML = `
+        <div class="breakdown-title">
+        <i class="fa-regular fa-calendar"></i>
+        <span>${period.month} ${period.year}</span> Breakdown
+        </div>
+        <div class="section-title">Earnings</div>
+        <div class="payslip-row"><span>Basic Salary</span><span>RM ${amount(v.basic)}</span></div>
+        <div class="payslip-row"><span>Allowances</span><span>RM ${amount(v.allowances)}</span></div>
+        <div class="payslip-row"><span>Overtime</span><span>RM ${amount(v.overtime)}</span></div>
+        <div class="payslip-row"><span>Gross Salary</span><strong>RM ${amount(v.gross)}</strong></div>
+
+        <div class="section-title">Deductions</div>
+        <div class="payslip-row deduction"><span>Other Deductions</span><span>-RM ${amount(v.otherDeductions)}</span></div>
+        <div class="payslip-row deduction"><span>EPF</span><span>-RM ${amount(v.epf)}</span></div>
+        <div class="payslip-row deduction"><span>SOCSO</span><span>-RM ${amount(v.socso)}</span></div>
+        <div class="payslip-row deduction"><span>EIS</span><span>-RM ${amount(v.eis)}</span></div>
+        <div class="payslip-row deduction"><span>PCB (income tax)</span><span>-RM ${amount(v.pcb)}</span></div>
+        <div class="divider"></div>
+        <div class="net-pay-row"><span>Net Pay</span><span class="net-pay-value">RM ${amount(v.net)}</span></div>
+        `;
+        }
+
+        function renderPayslipHistory(records) {
+        const historyBody = document.getElementById('payslip-history-body');
+
+        if (!records.length) {
+        historyBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:25px;">No payslips found for your account.</td></tr>`;
+        document.getElementById('latest-payslip').innerHTML =
+        `<div class="breakdown-title"><i class="fa-regular fa-calendar"></i> Latest Breakdown</div>
+        <div style="color:#94a3b8;font-size:13px;">No payroll record is available yet.</div>`;
+        return;
+        }
+
+        // Newest payroll period first.
+        records.sort((a, b) => String(b.pay_month || `${b.year}-${b.month}`).localeCompare(String(a.pay_month || `${a.year}-${a.month}`)));
+
+        renderLatestPayslip(records[0]);
+
+        historyBody.innerHTML = records.map(record => {
+        const period = parsePayMonth(record.pay_month, record.month, record.year);
+        const v = payrollValues(record);
+        const status = String(record.status || 'Draft');
+        const id = Number(record.id);
+
+        return `
+        <tr>
+        <td>${period.month} ${period.year}</td>
+        <td>RM ${amount(v.gross)}</td>
+        <td style="color:#ef4444;">-RM ${amount(v.totalDeductions)}</td>
+        <td style="font-weight:600;">RM ${amount(v.net)}</td>
+        <td><span class="status-badge">${status}</span></td>
+        <td><button class="download-btn" onclick="downloadPayslip(${id})" title="Download payslip (PDF)">
+        <i class="fa-solid fa-download"></i>
+        </button></td>
+        </tr>
+        `;
+        }).join('');
+        }
+
+        let employeePayslips = [];
+
+        async function loadEmployeePayslips() {
+        const historyBody = document.getElementById('payslip-history-body');
+        try {
+        const response = await fetch(`${API_BASE}/api/payslips/${encodeURIComponent(loggedInUser.staffId)}`);
+        const responseData = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+        throw new Error(responseData.message || responseData.error || `Unable to load payslips (HTTP ${response.status}).`);
+        }
+
+        employeePayslips = getPayrollRecords(responseData);
+
+        // Extra safety: display only records belonging to the logged-in employee.
+        employeePayslips = employeePayslips.filter(record =>
+        String(record.staff_id || record.staffId || '') === String(loggedInUser.staffId) &&
+        String(record.status || '').toLowerCase() === 'paid'
+        );
+
+        renderPayslipHistory(employeePayslips);
+        } catch (error) {
+        console.error('Error loading employee payslips:', error);
+        document.getElementById('latest-payslip').innerHTML =
+        `<div class="breakdown-title"><i class="fa-regular fa-calendar"></i> Payslip Breakdown</div>
+        <div style="color:#b91c1c;font-size:13px;">${error.message}</div>`;
+        historyBody.innerHTML =
+        `<tr><td colspan="6" style="text-align:center;color:#b91c1c;padding:25px;">
+        Unable to load payslips. Please check the employee payslip API.
+        </td></tr>`;
+        }
+        }
+
+        loadEmployeePayslips();
+        setTimeout(() => { const b = document.getElementById('eyeBtn'); if (b) b.innerHTML = hideAmt ? '<i class="fa-regular fa-eye"></i> Show amounts' : '<i class="fa-regular fa-eye-slash"></i> Hide amounts'; }, 0);
+
+
+        // Opens the same standardized payslip layout used by the HR portal.
+        // In the browser print dialog, select "Save as PDF" to create a PDF file.
+        function downloadPayslip(payslipId) {
+        const payslip = employeePayslips.find(p => Number(p.id) === Number(payslipId));
+        if (!payslip) {
+        alert('Payslip record not found.');
+        return;
+        }
+        openPayslipForPrint(payslip, loggedInUser.name || payslip.employee_name, loggedInUser.staffId);
+        }
+
+
+        function buildPayslipDocument(record, employeeName, staffId) {
+        const parsedPeriod = parsePayMonth(record.pay_month, record.month, record.year);
+        const period = `${parsedPeriod.month} ${parsedPeriod.year || ''}`.trim();
+        const basic = Number(record.basic_salary || 0);
+        const allowances = Number(record.allowances || 0);
+        const overtime = Number(record.overtime || 0);
+        const otherDeductions = Number(record.deductions || 0);
+        const epf = Number(record.epf || 0);
+        const socso = Number(record.socso || 0);
+        const eis = Number(record.eis || 0);
+        const pcb = Number(record.pcb || 0);
+        const gross = Number(record.gross_salary ?? (basic + allowances + overtime));
+        const totalDeductions = otherDeductions + epf + socso + eis + pcb;
+        const net = Number(record.net_salary ?? (gross - totalDeductions));
+        const status = String(record.status || 'Draft');
+        const safe = value => String(value ?? '').replace(/[&<>"']/g, c =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])
+        );
+        const fmt = value => 'RM ' + Number(value || 0).toLocaleString('en-MY', {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+        });
+        const line = (label, value, cls='') =>
+        `<div class="amount-row ${cls}"><span>${safe(label)}</span><strong>${fmt(value)}</strong></div>`;
+
+        return `<!DOCTYPE html>
+        <html lang="en">
+        <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>PeopleHub Payslip - ${safe(period)}</title>
+        <style>
+        *{box-sizing:border-box}
+        body{margin:0;padding:34px;background:#eef2f7;color:#172033;font-family:Arial,Helvetica,sans-serif}
+        .sheet{position:relative;overflow:hidden;max-width:820px;min-height:980px;margin:0 auto;background:#fff;padding:52px 60px;box-shadow:0 8px 30px rgba(15,23,42,.10)}
+        .brand{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #2563eb;padding-bottom:22px}
+        .brand h1{font-size:29px;letter-spacing:-.7px;margin:0;color:#10213d}
+        .brand p{margin:6px 0 0;color:#64748b;font-size:12px}
+        .doc-label{text-align:right}
+        .doc-label strong{display:block;font-size:12px;letter-spacing:1.4px;color:#2563eb}
+        .doc-label span{display:block;margin-top:7px;font-size:12px;color:#64748b}
+        .title{margin:28px 0 18px}
+        .title h2{font-size:21px;margin:0 0 6px}
+        .title p{margin:0;color:#64748b;font-size:13px}
+        .meta{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;padding:17px 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;font-size:13px}
+        .meta span{color:#64748b}.meta strong{color:#172033}
+        .section{margin-top:27px}
+        .section h3{margin:0 0 9px;font-size:11px;letter-spacing:1.1px;color:#64748b}
+        .amount-row{display:flex;justify-content:space-between;gap:20px;padding:12px 2px;border-bottom:1px solid #e8edf4;font-size:13px}
+        .amount-row strong{font-weight:600;font-variant-numeric:tabular-nums}
+        .amount-row.deduction{color:#b42318}
+        .amount-row.subtotal{font-weight:700;background:#f8fafc;padding:14px 10px}
+        .net{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding:19px 18px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe}
+        .net span{font-size:14px;font-weight:700;color:#1e3a8a}
+        .net strong{font-size:22px;color:#1d4ed8;font-variant-numeric:tabular-nums}
+        .status{margin-top:20px;font-size:12px;color:#475569}
+        .status b{color:${status.toLowerCase()==='paid'?'#15803d':'#a16207'}}
+        .footer{margin-top:70px;padding-top:15px;border-top:1px solid #e2e8f0;color:#94a3b8;font-size:10px;line-height:1.6;display:flex;justify-content:space-between;gap:15px}
+        .watermark{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:64px;font-weight:700;letter-spacing:5px;color:rgba(37,99,235,.045);pointer-events:none;white-space:nowrap}
+        .toolbar{max-width:820px;margin:0 auto 14px;display:flex;justify-content:flex-end;gap:8px}
+        .toolbar button{border:0;border-radius:7px;padding:10px 15px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
+        .toolbar .secondary{background:#fff;color:#334155;border:1px solid #cbd5e1}
+        @page{size:A4;margin:12mm}
+        @media print{
+        body{background:#fff;padding:0}
+        .sheet{max-width:none;min-height:0;margin:0;padding:24px 28px;box-shadow:none}
+        .toolbar{display:none}
+        .watermark{position:fixed}
+        }
+        @media(max-width:650px){body{padding:10px}.sheet{padding:28px 20px}.meta{grid-template-columns:1fr}.brand{gap:12px}.net strong{font-size:18px}}
+        </style>
+        </head>
+        <body>
+        <div class="toolbar">
+        <button class="secondary" onclick="window.close()">Close</button>
+        <button onclick="window.print()">Print / Save as PDF</button>
+        </div>
+        <main class="sheet">
+        <div class="watermark">CONFIDENTIAL</div>
+        <header class="brand">
+        <div><h1>PeopleHub</h1><p>Human Resource Management Portal</p></div>
+        <div class="doc-label"><strong>PAYSLIP</strong><span>Confidential salary statement</span></div>
+        </header>
+        <div class="title"><h2>Monthly Salary Statement</h2><p>Pay period: ${safe(period)}</p></div>
+        <section class="meta">
+        <div><span>Employee Name</span><br><strong>${safe(employeeName || '-')}</strong></div>
+        <div><span>Employee ID</span><br><strong>${safe(staffId || '-')}</strong></div>
+        <div><span>Pay Period</span><br><strong>${safe(period)}</strong></div>
+        <div><span>Payment Status</span><br><strong>${safe(status)}</strong></div>
+        </section>
+        <section class="section"><h3>EARNINGS</h3>
+        ${line('Basic Salary',basic)}
+        ${line('Allowances',allowances)}
+        ${line('Overtime',overtime)}
+        ${line('Gross Salary',gross,'subtotal')}
+        </section>
+        <section class="section"><h3>DEDUCTIONS</h3>
+        ${line('Other Deductions',otherDeductions,'deduction')}
+        ${line('EPF',epf,'deduction')}
+        ${line('SOCSO',socso,'deduction')}
+        ${line('EIS',eis,'deduction')}
+        ${line('PCB (income tax)',pcb,'deduction')}
+        ${line('Total Deductions',totalDeductions,'subtotal deduction')}
+        </section>
+        <div class="net"><span>NET PAY</span><strong>${fmt(net)}</strong></div>
+        <div class="status">Payment status: <b>${safe(status)}</b></div>
+        <footer class="footer"><span>This document contains confidential employee remuneration information.<br>For the named employee only. Please store it securely.</span><span>Generated from PeopleHub<br>${new Date().toLocaleDateString('en-MY')}</span></footer>
+        </main>
+        </body></html>`;
+        }
+
+        function openPayslipForPrint(record, employeeName, staffId) {
+        if (!record) { alert('Payslip record not found.'); return; }
+        if (String(record.status || '').toLowerCase() !== 'paid') { alert('Only paid payroll records can be printed or downloaded as a payslip.'); return; }
+        PHPayslip.open({ record: record, name: employeeName, staffId: staffId, records: employeePayslips });
+        }
+
+        function logout() { localStorage.removeItem('loggedInUser'); window.location.href = "index.html"; }
+    </script>
+</body>
+</html>

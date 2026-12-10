@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - PeopleHub</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="public.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body class="auth-page">
+<div class="bg-slider" aria-hidden="true">
+    <div class="bg-slide active" style="background-image:url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1920&auto=format&fit=crop')"></div>
+    <div class="bg-slide" style="background-image:url('https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=1920&auto=format&fit=crop')"></div>
+    <div class="bg-slide" style="background-image:url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?q=80&w=1920&auto=format&fit=crop')"></div>
+</div>
+<div class="bg-overlay"></div>
+<div class="auth-layout">
+    <div class="welcome-text">
+            <h1>Join PeopleHub</h1>
+            <p>Create your account to manage your leave, payslips and performance in one place.</p>
+        </div>
+
+    <main class="auth-card">
+        <a href="login.html" class="back-home"><i class="fa-solid fa-arrow-left"></i> Back to Sign in</a>
+        <div class="logo-section">
+            <div class="logo-icon"><i class="fa-regular fa-heart"></i></div>
+            <h2>Create Account</h2>
+            <p>Join PeopleHub</p>
+        </div>
+
+        <form id="register-form" onsubmit="handleRegister(event)">
+            <div class="input-group">
+                <label for="reg-role">Register As</label>
+                <select id="reg-role">
+                    <option value="employee">Employee</option>
+                    <option value="hr">HR (Requires Admin Approval)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="reg-name">Full Name</label>
+                <input type="text" id="reg-name" placeholder="e.g. Ahmad Ibrahim" required autocomplete="name">
+            </div>
+            <div class="input-group">
+                <label for="reg-email">Email</label>
+                <input type="email" id="reg-email" placeholder="e.g. ahmad@company.com" required autocomplete="email">
+            </div>
+            <div class="input-group">
+                <label for="reg-password">Password</label>
+                <input type="password" id="reg-password" placeholder="Create a strong password" required autocomplete="new-password">
+            </div>
+            <div class="input-group check-row">
+                <input type="checkbox" id="pdpa-check" required>
+                <label for="pdpa-check">I have read and agree to the Privacy Policy in accordance with the PDPA 2010.</label>
+            </div>
+            <button type="submit" class="submit-btn">Register Account</button>
+        </form>
+        <p class="form-footer">Already have an account? <a href="login.html">Sign in</a></p>
+    </main>
+</div>
+<script src="script.js"></script>
+</body>
+</html>

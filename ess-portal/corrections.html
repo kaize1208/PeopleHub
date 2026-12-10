@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Attendance Correction - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="auto" data-active="corrections.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Attendance Correction</h1><p id="sub">Forgot to clock in or out? Send a correction. Your manager reviews it and the record is fixed once approved.</p></div><div id="headAct"></div></div>
+        <div class="two-col" style="display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;align-items:start">
+        <form class="card" id="f" style="padding:22px"><h3 style="margin:0 0 14px">New request</h3>
+            <div class="form-group" style="margin-bottom:12px"><label>Date to correct</label><input type="date" id="d" required></div>
+            <div class="form-group" style="margin-bottom:12px"><label>Correct clock-in</label><input type="time" id="ci"></div>
+            <div class="form-group" style="margin-bottom:12px"><label>Correct clock-out</label><input type="time" id="co"></div>
+            <div class="form-group" style="margin-bottom:12px"><label>Reason</label><textarea id="r" rows="3" required placeholder="e.g. Forgot my access card, system was down" style="width:100%;box-sizing:border-box"></textarea></div>
+            <button class="btn btn-primary" style="width:100%">Submit request</button></form>
+        <div class="card table-container" style="padding:0;overflow:auto"><table><thead><tr><th>Date</th><th>Requested</th><th>Reason</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['employee','executive','director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+const t = new Date(), iso = x => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+$('d').max = iso(t); $('d').min = iso(new Date(t.getTime() - 30 * 864e5));
+async function load() {
+    try {
+        const d = await PHX.api('/api/corrections/mine');
+        $('rows').innerHTML = d.requests.length ? d.requests.map(r => `<tr><td>${esc(PHX.fmtDate(r.work_date))}</td><td>${r.req_clock_in ? 'In ' + esc(String(r.req_clock_in).slice(0, 5)) : ''} ${r.req_clock_out ? 'Out ' + esc(String(r.req_clock_out).slice(0, 5)) : ''}</td><td>${esc(r.reason)}</td><td>${PHX.statusPill(r.status)}${r.decision_note ? `<div style="font-size:11px;color:var(--ph-muted)">${esc(r.decision_note)}</div>` : ''}</td></tr>`).join('') : `<tr><td colspan="4">${empty('No requests yet.')}</td></tr>`;
+    } catch (e) { $('rows').innerHTML = `<tr><td colspan="4">${err(e)}</td></tr>`; }
+}
+$('f').onsubmit = async e => { e.preventDefault(); try { await PHX.api('/api/corrections', { method: 'POST', body: { work_date: $('d').value, clock_in: $('ci').value, clock_out: $('co').value, reason: $('r').value.trim() } }); PHX.toast('Request submitted. Your manager has been notified.'); $('f').reset(); load(); } catch (x) { PHX.toast(x.message, 'error'); } };
+load();
+}
+</script>
+</body>
+</html>

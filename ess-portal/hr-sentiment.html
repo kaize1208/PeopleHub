@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentiment Pulse - PeopleHub</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+<style>
+.dept-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.dept-card{border:1px solid var(--ph-border);border-radius:12px;padding:14px 16px;background:#fff}
+.dept-card.warn{border-color:#fecaca;background:#fff7f7}
+.dept-card .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;color:var(--ph-heading);font-size:14px}
+.dept-card .score{font-size:22px;font-weight:700}
+.dept-card .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--ph-muted);margin-top:8px}
+.trend-up{color:#16a34a}.trend-down{color:#dc2626}.trend-flat{color:#64748b}
+.dist-row{display:grid;grid-template-columns:90px 1fr 44px;align-items:center;gap:10px;margin:10px 0;font-size:13px}
+.dist-track{height:12px;border-radius:99px;background:#eef2f7;overflow:hidden}.dist-track i{display:block;height:100%;border-radius:99px}
+</style>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+<main class="main-wrapper">
+<header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+<section class="content-area">
+  <div class="page-header">
+    <div><h1>Sentiment Pulse</h1><p class="muted">Weekly mood tracking and team wellness insights</p></div>
+  </div>
+
+  <div class="card checkin-card" id="checkin-card">
+    <div id="checkin-form">
+      <h3><i class="fa-regular fa-heart" style="color:var(--ph-primary)"></i> How are you feeling this week?</h3>
+      <p class="muted" style="font-size:13px;margin-top:4px">Your check-in is linked to your account. HR reports show team-level summaries.</p>
+      <div class="mood-selector" id="mood-selector" role="radiogroup" aria-label="Mood">
+        <button type="button" class="mood-item" data-score="5" data-label="Great" role="radio" aria-checked="false"><div class="mood-emoji">😁</div><div class="mood-label">Great</div></button>
+        <button type="button" class="mood-item" data-score="4" data-label="Good" role="radio" aria-checked="false"><div class="mood-emoji">😊</div><div class="mood-label">Good</div></button>
+        <button type="button" class="mood-item" data-score="3" data-label="Okay" role="radio" aria-checked="false"><div class="mood-emoji">😐</div><div class="mood-label">Okay</div></button>
+        <button type="button" class="mood-item" data-score="2" data-label="Not great" role="radio" aria-checked="false"><div class="mood-emoji">😕</div><div class="mood-label">Not great</div></button>
+        <button type="button" class="mood-item" data-score="1" data-label="Bad" role="radio" aria-checked="false"><div class="mood-emoji">😩</div><div class="mood-label">Bad</div></button>
+      </div>
+      <button class="btn btn-primary" id="submit-checkin" style="padding:11px 28px">Submit Check-in</button>
+      <div class="checkin-msg" id="checkin-message" role="status"></div>
+    </div>
+    <div id="checkin-done" style="display:none;padding:14px 0">
+      <div style="font-size:44px;margin-bottom:10px">✅</div>
+      <h3>Thanks for checking in!</h3>
+      <p class="muted" style="font-size:13px;margin-top:4px" id="checkin-done-text">Your response has been recorded.</p>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card"><div class="stat-icon" style="background:#eff6ff;color:#3b82f6"><i class="fa-regular fa-face-smile"></i></div><div class="stat-info"><h3>Overall Mood (7 days)</h3><div class="value"><span id="overall-mood">--</span></div><div class="muted" id="mood-change" style="font-size:12px;margin-top:2px"></div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#f0fdf4;color:#22c55e"><i class="fa-solid fa-users"></i></div><div class="stat-info"><h3>Participation</h3><div class="value" id="participation-rate">--</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#fef2f2;color:#ef4444"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="stat-info"><h3>Teams Declining</h3><div class="value" id="declining-teams">--</div><div class="sub" style="margin:2px 0 0;font-size:12px" id="lowest-dept">&nbsp;</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#f5f3ff;color:#7c3aed"><i class="fa-solid fa-comments"></i></div><div class="stat-info"><h3>Check-ins (7 days)</h3><div class="value" id="responses-7d">--</div><div class="sub" style="margin:2px 0 0;font-size:12px" id="headcount-note">&nbsp;</div></div></div>
+  </div>
+  <div class="card"><h3><i class="fa-solid fa-wand-magic-sparkles" style="color:#0ea5e9"></i> Sentiment Insights</h3><p class="sub">Generated from recent check-in records</p><div id="sentiment-insights"><div class="empty">Loading insights...</div></div></div>
+  <div class="two-col">
+    <div class="card"><h3>Mood Trend (6 Weeks)</h3><p class="sub">Average mood across all employees</p><div class="chart-box" style="height:260px"><canvas id="moodChart"></canvas></div></div>
+    <div class="card"><h3>Mood Distribution (30 days)</h3><p class="sub">How check-ins split across moods</p><div id="mood-dist"><div class="empty">Loading…</div></div></div>
+  </div>
+  <div class="card"><h3>Sentiment by Department</h3><p class="sub">Average mood this week, change vs last week, and how many people checked in</p><div id="department-sentiment" class="dept-grid"><div class="empty">Loading department data...</div></div></div>
+</section>
+</main>
+
+<script>
+const API_BASE = PH_ORIGIN + '/api';
+const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+if (!loggedInUser) window.location.href = 'index.html';
+const STAFF_ID = loggedInUser && (loggedInUser.staff_id || loggedInUser.staffId);
+function logout() { localStorage.removeItem('loggedInUser'); window.location.href = 'index.html'; }
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+let selected = null, chart = null;
+
+document.getElementById('mood-selector').addEventListener('click', e => {
+  const b = e.target.closest('.mood-item'); if (!b) return;
+  document.querySelectorAll('.mood-item').forEach(x => { x.classList.remove('selected'); x.setAttribute('aria-checked', 'false'); });
+  b.classList.add('selected'); b.setAttribute('aria-checked', 'true');
+  selected = { score: Number(b.dataset.score), label: b.dataset.label };
+});
+
+function setMsg(text, ok) { const m = document.getElementById('checkin-message'); m.textContent = text; m.className = 'checkin-msg ' + (ok ? 'ok' : 'bad'); }
+
+async function submitCheckin() {
+  if (!selected) return setMsg('Please select your mood first.', false);
+  if (!STAFF_ID) return setMsg('Staff ID not found in your login session. Please sign in again.', false);
+  const btn = document.getElementById('submit-checkin'); btn.disabled = true; btn.textContent = 'Submitting...';
+  try {
+    const res = await fetch(API_BASE + '/sentiment/checkin', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ staff_id: STAFF_ID, mood_score: selected.score, mood_label: selected.label }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to submit check-in.');
+    document.getElementById('checkin-form').style.display = 'none';
+    document.getElementById('checkin-done').style.display = 'block';
+    await loadData();
+  } catch (e) { setMsg(e.message === 'Failed to fetch' ? 'Cannot reach the server.' : e.message, false); }
+  finally { btn.disabled = false; btn.textContent = 'Submit Check-in'; }
+}
+document.getElementById('submit-checkin').addEventListener('click', submitCheckin);
+
+function drawTrend(labels, values) {
+  if (typeof Chart === 'undefined') { document.getElementById('moodChart').parentElement.innerHTML = '<div class="empty">Chart could not be loaded. Check your internet connection.</div>'; return; }
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('moodChart').getContext('2d'), { type: 'line',
+    data: { labels, datasets: [{ label: 'Mood', data: values, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,.1)', borderWidth: 2, pointBackgroundColor: '#4f46e5', pointRadius: 4, tension: .35, fill: true, spanGaps: false }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } } });
+}
+
+const MOODS = { 5: ['😁 Great', '#22c55e'], 4: ['😊 Good', '#84cc16'], 3: ['😐 Okay', '#f59e0b'], 2: ['😕 Not great', '#f97316'], 1: ['😩 Bad', '#ef4444'] };
+const stats = { overall: document.getElementById('overall-mood'), change: document.getElementById('mood-change'), part: document.getElementById('participation-rate'), decl: document.getElementById('declining-teams') };
+function renderInsights(items) {
+  const box = document.getElementById('sentiment-insights');
+  if (!items.length) { box.innerHTML = '<div class="insight blue"><i class="fa-solid fa-circle-info"></i><div>No sentiment insights are available yet. More check-ins are needed.</div></div>'; return; }
+  box.innerHTML = items.map(i => { const t = ['red','green','blue'].includes(i.type) ? i.type : 'blue';
+    const icon = t === 'red' ? 'fa-triangle-exclamation' : t === 'green' ? 'fa-arrow-trend-up' : 'fa-circle-info';
+    return `<div class="insight ${t}"><i class="fa-solid ${icon}" style="margin-top:2px"></i><div><b>${esc(i.title)}</b>${esc(i.description)}</div></div>`; }).join('');
+}
+function renderDepartments(items) {
+  const box = document.getElementById('department-sentiment');
+  if (!items.length) { box.innerHTML = '<div class="empty">No department check-in data available.</div>'; return; }
+  box.innerHTML = items.slice().sort((x, y) => Number(x.average_mood) - Number(y.average_mood)).map(i => {
+    const s = Number(i.average_mood || 0), w = Math.max(0, Math.min(100, s * 20)), c = s >= 4 ? '#22c55e' : s >= 3 ? '#4f46e5' : '#ef4444';
+    const ch = i.change, arrow = ch == null ? '<span class="trend-flat">no comparison</span>' : ch > 0.04 ? `<span class="trend-up"><i class="fa-solid fa-arrow-trend-up"></i> +${ch.toFixed(1)}</span>` : ch < -0.04 ? `<span class="trend-down"><i class="fa-solid fa-arrow-trend-down"></i> ${ch.toFixed(1)}</span>` : '<span class="trend-flat">steady</span>';
+    return `<div class="dept-card ${s < 3 ? 'warn' : ''}"><div class="top"><span>${esc(i.department || 'Unassigned')}</span><span class="score" style="color:${c}">${s.toFixed(1)}</span></div>
+      <div class="bar-track" style="margin-top:10px"><div class="bar-fill" style="width:${w}%;background:${c}"></div></div>
+      <div class="meta"><span>${arrow} vs last week</span><span>${i.participation == null ? '' : i.participation + '% checked in'} · ${Number(i.responses || 0)} responses</span></div>${s < 3 ? '<div style="margin-top:8px;font-size:12px;color:#b91c1c"><i class="fa-solid fa-triangle-exclamation"></i> Needs attention</div>' : ''}</div>`; }).join('');
+}
+function renderDistribution(items) {
+  const box = document.getElementById('mood-dist'), total = items.reduce((a, x) => a + x.count, 0);
+  if (!total) { box.innerHTML = '<div class="empty">No check-ins in the last 30 days.</div>'; return; }
+  box.innerHTML = items.map(x => `<div class="dist-row"><span>${MOODS[x.score][0]}</span><div class="dist-track"><i style="width:${(x.count / total * 100).toFixed(0)}%;background:${MOODS[x.score][1]}"></i></div><b>${x.count}</b></div>`).join('') +
+    `<div class="sub" style="margin-top:6px">${total} check-ins in total</div>`;
+}
+async function loadData() {
+  try {
+    const res = await fetch(API_BASE + '/hr/sentiment-pulse'); const r = await res.json();
+    if (!res.ok) throw new Error(r.error || 'Unable to load sentiment data.');
+    const s = r.summary || {};
+    stats.overall.textContent = s.average_mood == null ? '--' : Number(s.average_mood).toFixed(1) + '/5';
+    stats.change.textContent = s.mood_change == null ? 'No comparison' : (Number(s.mood_change) > 0 ? '+' : '') + Number(s.mood_change).toFixed(1) + ' vs previous week';
+    stats.part.textContent = s.participation_rate == null ? '--' : Number(s.participation_rate).toFixed(1) + '%';
+    stats.decl.textContent = Number(s.declining_teams || 0) + ' teams';
+    document.getElementById('lowest-dept').textContent = s.lowest_department ? 'Lowest: ' + s.lowest_department.department + ' (' + s.lowest_department.average_mood.toFixed(1) + ')' : '\u00a0';
+    document.getElementById('responses-7d').textContent = Number(s.responses_7d || 0);
+    document.getElementById('headcount-note').textContent = s.headcount ? 'of ' + s.headcount + ' employees' : '\u00a0';
+    renderDistribution(r.distribution || []);
+    renderInsights(r.insights || []); renderDepartments(r.departments || []);
+    const t = r.trend || []; drawTrend(t.map(i => i.week_label), t.map(i => i.average_mood == null ? null : Number(i.average_mood)));
+  } catch (e) {
+    console.error('Sentiment dashboard error:', e);
+    stats.overall.textContent = stats.part.textContent = stats.decl.textContent = '--'; stats.change.textContent = 'Unavailable';
+    document.getElementById('sentiment-insights').innerHTML = `<div class="insight red"><i class="fa-solid fa-triangle-exclamation"></i><div>${esc(e.message === 'Failed to fetch' ? 'Cannot reach the server.' : e.message)}</div></div>`;
+    document.getElementById('department-sentiment').innerHTML = '<div class="empty error">Unable to load department sentiment.</div>';
+  }
+}
+loadData();
+</script>
+</body>
+</html>

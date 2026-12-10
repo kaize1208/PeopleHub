@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentiment Pulse - PeopleHub</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+<style>
+.dist-row{display:grid;grid-template-columns:110px 1fr 44px;align-items:center;gap:10px;margin:10px 0;font-size:13px}
+.dist-track{height:12px;border-radius:99px;background:#eef2f7;overflow:hidden}.dist-track i{display:block;height:100%;border-radius:99px}
+#tip{margin-bottom:18px}
+</style>
+</head>
+<body>
+<aside class="sidebar" data-portal="employee"></aside>
+<script src="sidebar.js"></script>
+
+<main class="main-wrapper">
+<header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+<section class="content-area">
+  <div class="page-header">
+    <div><h1>Sentiment Pulse</h1><p class="muted">Weekly mood check-in and your personal mood history</p></div>
+  </div>
+
+  <div class="card checkin-card" id="checkin-card">
+    <div id="checkin-form">
+      <h3><i class="fa-regular fa-heart" style="color:var(--ph-primary)"></i> How are you feeling this week?</h3>
+      <p class="muted" style="font-size:13px;margin-top:4px">Your check-in helps us improve the workplace. HR only sees team-level summaries.</p>
+      <div class="mood-selector" id="mood-selector" role="radiogroup" aria-label="Mood">
+        <button type="button" class="mood-item" data-score="5" data-label="Great" role="radio" aria-checked="false"><div class="mood-emoji">😁</div><div class="mood-label">Great</div></button>
+        <button type="button" class="mood-item" data-score="4" data-label="Good" role="radio" aria-checked="false"><div class="mood-emoji">😊</div><div class="mood-label">Good</div></button>
+        <button type="button" class="mood-item" data-score="3" data-label="Okay" role="radio" aria-checked="false"><div class="mood-emoji">😐</div><div class="mood-label">Okay</div></button>
+        <button type="button" class="mood-item" data-score="2" data-label="Not great" role="radio" aria-checked="false"><div class="mood-emoji">😕</div><div class="mood-label">Not great</div></button>
+        <button type="button" class="mood-item" data-score="1" data-label="Bad" role="radio" aria-checked="false"><div class="mood-emoji">😩</div><div class="mood-label">Bad</div></button>
+      </div>
+      <button class="btn btn-primary" id="submit-checkin" style="padding:11px 28px">Submit Check-in</button>
+      <div class="checkin-msg" id="checkin-message" role="status"></div>
+    </div>
+    <div id="checkin-done" style="display:none;padding:14px 0">
+      <div style="font-size:44px;margin-bottom:10px">✅</div>
+      <h3>Thanks for checking in!</h3>
+      <p class="muted" style="font-size:13px;margin-top:4px" id="checkin-done-text">Your response has been recorded.</p>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card"><div class="stat-icon" style="background:#eff6ff;color:#3b82f6"><i class="fa-regular fa-face-smile"></i></div><div class="stat-info"><h3>My Average Mood</h3><div class="value" id="avg-mood">--</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#f0fdf4;color:#22c55e"><i class="fa-solid fa-calendar-check"></i></div><div class="stat-info"><h3>Check-ins</h3><div class="value" id="checkin-count">--</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#fff7ed;color:#ea580c"><i class="fa-solid fa-clock-rotate-left"></i></div><div class="stat-info"><h3>Latest Mood</h3><div class="value" id="latest-mood">--</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#f5f3ff;color:#7c3aed"><i class="fa-solid fa-fire"></i></div><div class="stat-info"><h3>Weekly Streak</h3><div class="value" id="streak">--</div><div class="sub" style="margin:2px 0 0;font-size:12px">consecutive weeks</div></div></div>
+  </div>
+  <div class="insight blue" id="tip" style="display:none"></div>
+  <div class="two-col">
+    <div class="card"><h3>My Mood Trend</h3><p class="sub">Your recent check-ins (only you can see this)</p><div class="chart-box" style="height:260px"><canvas id="moodChart"></canvas></div></div>
+    <div class="card"><h3>Recent Check-ins</h3><p class="sub">Your last 8 responses</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Mood</th><th>Score</th></tr></thead><tbody id="history-body"><tr><td colspan="3" class="muted">Loading...</td></tr></tbody></table></div></div>
+  </div>
+  <div class="card"><h3>My Mood Mix</h3><p class="sub">How your check-ins are spread across moods</p><div id="mood-dist"><div class="empty">No check-ins yet.</div></div></div>
+</section>
+</main>
+
+<script>
+const API_BASE = PH_ORIGIN + '/api';
+const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+if (!loggedInUser) window.location.href = 'index.html';
+const STAFF_ID = loggedInUser && (loggedInUser.staff_id || loggedInUser.staffId);
+function logout() { localStorage.removeItem('loggedInUser'); window.location.href = 'index.html'; }
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+let selected = null, chart = null;
+
+document.getElementById('mood-selector').addEventListener('click', e => {
+  const b = e.target.closest('.mood-item'); if (!b) return;
+  document.querySelectorAll('.mood-item').forEach(x => { x.classList.remove('selected'); x.setAttribute('aria-checked', 'false'); });
+  b.classList.add('selected'); b.setAttribute('aria-checked', 'true');
+  selected = { score: Number(b.dataset.score), label: b.dataset.label };
+});
+
+function setMsg(text, ok) { const m = document.getElementById('checkin-message'); m.textContent = text; m.className = 'checkin-msg ' + (ok ? 'ok' : 'bad'); }
+
+async function submitCheckin() {
+  if (!selected) return setMsg('Please select your mood first.', false);
+  if (!STAFF_ID) return setMsg('Staff ID not found in your login session. Please sign in again.', false);
+  const btn = document.getElementById('submit-checkin'); btn.disabled = true; btn.textContent = 'Submitting...';
+  try {
+    const res = await fetch(API_BASE + '/sentiment/checkin', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ staff_id: STAFF_ID, mood_score: selected.score, mood_label: selected.label }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to submit check-in.');
+    document.getElementById('checkin-form').style.display = 'none';
+    document.getElementById('checkin-done').style.display = 'block';
+    await loadData();
+  } catch (e) { setMsg(e.message === 'Failed to fetch' ? 'Cannot reach the server.' : e.message, false); }
+  finally { btn.disabled = false; btn.textContent = 'Submit Check-in'; }
+}
+document.getElementById('submit-checkin').addEventListener('click', submitCheckin);
+
+function drawTrend(labels, values) {
+  if (typeof Chart === 'undefined') { document.getElementById('moodChart').parentElement.innerHTML = '<div class="empty">Chart could not be loaded. Check your internet connection.</div>'; return; }
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('moodChart').getContext('2d'), { type: 'line',
+    data: { labels, datasets: [{ label: 'Mood', data: values, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,.1)', borderWidth: 2, pointBackgroundColor: '#4f46e5', pointRadius: 4, tension: .35, fill: true, spanGaps: false }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } } });
+}
+
+const MOODS = { 5: ['😁 Great', '#22c55e'], 4: ['😊 Good', '#84cc16'], 3: ['😐 Okay', '#f59e0b'], 2: ['😕 Not great', '#f97316'], 1: ['😩 Bad', '#ef4444'] };
+function weekKey(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return Math.round(x.getTime() / 604800000); }
+function streakWeeks(rows) {
+  const set = new Set(rows.map(r => weekKey(r.checkin_date))); let wk = weekKey(new Date()); if (!set.has(wk)) wk -= 1; let n = 0;
+  while (set.has(wk)) { n++; wk--; } return n;
+}
+function renderMix(rows) {
+  const box = document.getElementById('mood-dist'); if (!rows.length) return;
+  box.innerHTML = [5, 4, 3, 2, 1].map(sc => { const n = rows.filter(r => Number(r.mood_score) === sc).length;
+    return `<div class="dist-row"><span>${MOODS[sc][0]}</span><div class="dist-track"><i style="width:${(n / rows.length * 100).toFixed(0)}%;background:${MOODS[sc][1]}"></i></div><b>${n}</b></div>`; }).join('');
+}
+function renderTip(last) {
+  const tip = document.getElementById('tip'), s = Number(last.mood_score);
+  const msg = s <= 2 ? ['red', 'fa-heart', "It sounds like it's been a tough week. You can talk to HR in confidence, and the Policy Q&A Bot can point you to wellbeing and leave options."]
+    : s === 3 ? ['blue', 'fa-circle-info', 'An okay week. A short break or a catch-up with your team can help.']
+    : ['green', 'fa-face-smile', "Glad you're doing well. Keep it up!"];
+  tip.className = 'insight ' + msg[0]; tip.style.display = 'flex'; tip.innerHTML = `<i class="fa-solid ${msg[1]}" style="margin-top:2px"></i><div>${msg[2]}</div>`;
+}
+const EMOJI = { 5: '😁', 4: '😊', 3: '😐', 2: '😕', 1: '😩' };
+const fmt = d => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+const dayKey = d => new Date(d).toLocaleDateString('en-CA');
+async function loadData() {
+  const body = document.getElementById('history-body');
+  try {
+    const res = await fetch(API_BASE + '/sentiment/history/' + encodeURIComponent(STAFF_ID));
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error || 'Unable to load your check-in history.');
+    const rows = (r.history || []).slice().sort((a, b) => new Date(a.checkin_date) - new Date(b.checkin_date));
+    document.getElementById('checkin-count').textContent = rows.length;
+    if (!rows.length) { document.getElementById('avg-mood').textContent = document.getElementById('latest-mood').textContent = '--'; document.getElementById('streak').textContent = '0'; body.innerHTML = '<tr><td colspan="3" class="muted">No check-ins yet.</td></tr>'; drawTrend([], []); return; }
+    const avg = rows.reduce((a, x) => a + Number(x.mood_score), 0) / rows.length, last = rows[rows.length - 1];
+    document.getElementById('avg-mood').textContent = avg.toFixed(1) + '/5';
+    document.getElementById('streak').textContent = streakWeeks(rows); renderMix(rows); renderTip(last);
+    document.getElementById('latest-mood').textContent = (EMOJI[last.mood_score] || '') + ' ' + esc(last.mood_label || last.mood_score);
+    body.innerHTML = rows.slice(-8).reverse().map(x => `<tr><td>${fmt(x.checkin_date)}</td><td>${EMOJI[x.mood_score] || ''} ${esc(x.mood_label || '')}</td><td>${Number(x.mood_score)}/5</td></tr>`).join('');
+    drawTrend(rows.map(x => fmt(x.checkin_date).slice(0, 6)), rows.map(x => Number(x.mood_score)));
+    if (dayKey(last.checkin_date) === dayKey(new Date())) {
+      document.getElementById('checkin-form').style.display = 'none';
+      document.getElementById('checkin-done').style.display = 'block';
+      document.getElementById('checkin-done-text').textContent = 'You have already checked in today. See you next time!';
+    }
+  } catch (e) {
+    console.error('Sentiment history error:', e);
+    body.innerHTML = `<tr><td colspan="3" class="muted">${esc(e.message === 'Failed to fetch' ? 'Cannot reach the server.' : e.message)}</td></tr>`;
+  }
+}
+loadData();
+</script>
+</body>
+</html>

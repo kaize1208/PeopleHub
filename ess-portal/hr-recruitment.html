@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smart Recruitment - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { display: flex; height: 100vh; overflow: hidden; background: #f8fafc; }
+
+        /* ==========================================
+           1. 侧边栏与 Header
+           ========================================== */
+        .sidebar { width: 260px; height: 100vh; background-color: #0f172a; color: white; display: flex; flex-direction: column; padding: 20px 0; flex-shrink: 0; overflow-y: auto; }
+        .sidebar-header { display: flex; align-items: center; padding: 0 20px; margin-bottom: 20px; gap: 12px; }
+        .sidebar-logo { width: 40px; height: 40px; background-color: #3b82f6; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 20px; color: white; flex-shrink: 0; }
+        .sidebar-title h2 { font-size: 18px; font-weight: 600; margin: 0; }
+        .sidebar-title p { font-size: 12px; color: #94a3b8; margin: 0; }
+        .sidebar-section-title { font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; margin: 15px 25px 5px 25px; }
+        .sidebar a { color: #94a3b8; text-decoration: none; padding: 10px 20px; font-size: 14px; display: flex; align-items: center; gap: 12px; transition: all 0.2s ease; margin: 2px 10px; border-radius: 8px; }
+        .sidebar a:hover, .sidebar a.active { color: white; background-color: rgba(255, 255, 255, 0.1); }
+        .sidebar a.active i { color: #93c5fd; }
+        .sidebar a i { width: 18px; font-size: 16px; flex-shrink: 0; }
+
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .top-header { display: flex; justify-content: flex-end; align-items: center; padding: 15px 30px; background: white; border-bottom: 1px solid #e2e8f0; height: 70px; flex-shrink: 0; }
+        .content-area { flex: 1; overflow-y: auto; padding: 30px 40px; }
+
+
+        /* ==========================================
+           2. 页面主体布局
+           ========================================== */
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .page-title { font-size: 24px; color: #0f172a; font-weight: 700; margin-bottom: 5px; }
+        .page-subtitle { font-size: 14px; color: #64748b; }
+
+        .btn-add { background: #4f46e5; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
+        .btn-add:hover { background: #4338ca; }
+
+        /* 6 个状态卡片 */
+        .stats-grid-6 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: white; border-radius: 12px; padding: 15px; border: 1px solid #e2e8f0; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+        .stat-card .value { font-size: 24px; font-weight: bold; color: #0f172a; margin-bottom: 5px; }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+        
+        .bg-new { background: #e0f2fe; color: #0369a1; }
+        .bg-shortlisted { background: #ccfbf1; color: #0f766e; }
+        .bg-screening { background: #fef3c7; color: #b45309; }
+        .bg-interview { background: #e0e7ff; color: #3730a3; }
+        .bg-offered { background: #f3e8ff; color: #7e22ce; }
+        .bg-hired { background: #dcfce7; color: #166534; }
+        .bg-rejected { background: #fee2e2; color: #991b1b; }
+
+        /* 搜索栏 */
+        .toolbar { display: flex; gap: 15px; margin-bottom: 20px; }
+        .search-bar { flex: 1; position: relative; }
+        .search-bar i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+        .search-bar input { width: 100%; padding: 12px 12px 12px 40px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
+        .filter-select { padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; background: white; cursor: pointer; min-width: 150px; }
+
+        /* 左右两列布局 */
+        .recruit-grid { display: grid; grid-template-columns: 1fr 400px; gap: 25px; align-items: stretch; height: calc(100vh - 330px); }
+        
+        /* 左侧表格 */
+        .table-container { background: white; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow: hidden; }
+        .table-header { padding: 15px 20px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #0f172a; background: #f8fafc; }
+        .table-scroll { flex: 1; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { padding: 12px 20px; font-size: 13px; font-weight: 600; color: #64748b; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; background: white; z-index: 10; }
+        td { padding: 15px 20px; font-size: 14px; color: #1e293b; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        tr:hover { background: #f8fafc; cursor: pointer; }
+        tr.selected { background: #eff6ff; border-left: 4px solid #3b82f6; }
+        
+        /* 进度条 */
+        .match-bar { display: flex; align-items: center; gap: 10px; }
+        .bar-bg { width: 60px; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 3px; }
+        
+        /* 操作按钮 */
+        .action-btn { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 16px; margin-right: 10px; transition: 0.2s; }
+        .action-btn:hover { color: #3b82f6; }
+
+        /* 右侧详情面板 */
+        .detail-panel { background: white; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        
+        .detail-empty { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #94a3b8; }
+        .detail-empty i { font-size: 40px; margin-bottom: 15px; color: #cbd5e1; }
+
+        /* 详情内容区 */
+        .detail-content { display: none; height: 100%; flex-direction: column; }
+        .detail-content.active { display: flex; }
+        
+        .detail-header { padding: 20px; border-bottom: 1px solid #e2e8f0; position: relative; }
+        .detail-name { font-size: 18px; font-weight: 700; color: #0f172a; }
+        .detail-pos { font-size: 13px; color: #64748b; margin-top: 4px; }
+        .detail-status { position: absolute; top: 20px; right: 20px; }
+
+        /* 详情内切换 Tab (Info / Interviews) */
+        .detail-tabs { display: flex; background: #f1f5f9; padding: 4px; border-radius: 8px; margin: 15px 20px; }
+        .detail-tab-btn { flex: 1; padding: 8px; text-align: center; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer; border-radius: 6px; transition: 0.2s; }
+        .detail-tab-btn.active { background: white; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        
+        .detail-body { flex: 1; overflow-y: auto; padding: 0 20px 20px 20px; }
+        
+        .info-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #475569; margin-bottom: 12px; }
+        .info-row i { color: #94a3b8; width: 16px; }
+        
+        .skills-container { margin-top: 20px; }
+        .skills-title { font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 10px; }
+        .skill-tag { display: inline-block; background: #f1f5f9; color: #475569; padding: 4px 10px; border-radius: 4px; font-size: 12px; margin-right: 6px; margin-bottom: 6px; }
+
+        .match-score-box { margin-top: 20px; }
+        .match-score-header { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 8px; }
+        .match-score-bar { width: 100%; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+
+
+        /* Schedule Interview Modal */
+        .schedule-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .schedule-modal-overlay.show { display: flex; }
+        .schedule-modal {
+            width: 100%;
+            max-width: 495px;
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,.2);
+        }
+        .schedule-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .schedule-modal-header h2 { font-size: 18px; color: #0f172a; }
+        .schedule-modal-close {
+            border: 0; background: transparent; color: #64748b;
+            font-size: 20px; cursor: pointer;
+        }
+        .schedule-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px 12px;
+        }
+        .schedule-form-group { display: flex; flex-direction: column; gap: 7px; }
+        .schedule-form-group.full { grid-column: 1 / -1; }
+        .schedule-form-group label { font-size: 13px; font-weight: 600; color: #334155; }
+        .schedule-form-group input, .schedule-form-group select {
+            width: 100%; min-width: 0; padding: 11px 12px;
+            border: 1px solid #cbd5e1; border-radius: 8px;
+            background: #fff; color: #0f172a; font-size: 14px;
+            outline: none;
+        }
+        .schedule-form-group input:focus, .schedule-form-group select:focus {
+            border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+        }
+        .schedule-modal-actions {
+            display: flex; justify-content: flex-end; gap: 10px; margin-top: 26px;
+        }
+        .schedule-modal-actions button {
+            padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer;
+        }
+        .schedule-cancel-btn { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+        .schedule-submit-btn { background: #4f46e5; border: 1px solid #4f46e5; color: #fff; }
+        .schedule-submit-btn:disabled { opacity: .6; cursor: not-allowed; }
+        .interview-record {
+            padding: 14px; margin-bottom: 12px; border: 1px solid #e2e8f0;
+            border-radius: 10px; background: #fff;
+        }
+        .interview-record h4 { color: #0f172a; font-size: 14px; margin-bottom: 9px; }
+        .interview-record p { color: #64748b; font-size: 13px; margin-top: 5px; }
+        @media (max-width: 600px) {
+            .schedule-form-grid { grid-template-columns: 1fr; }
+            .schedule-form-group.full { grid-column: auto; }
+        }
+
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+
+    <!-- 左侧边栏 -->
+    <aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+    <!-- 右侧主区域 -->
+    <div class="main-wrapper">
+        
+        <!-- Header -->
+        <div class="top-header">
+            <div style="display: flex; gap: 15px; align-items: center;">
+                
+
+                <!-- 登出 -->
+                <a href="#" onclick="logout()" style="text-decoration: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #fef2f2; border: 1px solid #fecaca; color: #ef4444; border-radius: 8px; font-size: 13px; font-weight: 600; transition: all 0.2s;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                </a>
+            </div>
+        </div>
+
+        <!-- 内容区 -->
+        <div class="content-area">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Smart Recruitment</h1>
+                    <p class="page-subtitle">Manage candidates, resumes & interview scheduling</p>
+                </div>
+                <!-- 这里的 onclick 已经修改，可以正常跳转了 -->
+                <button class="btn-add" onclick="window.location.href='hr-add-candidate.html'">
+                    <i class="fa-solid fa-user-plus"></i> Add Candidate
+                </button>
+            </div>
+
+            <!-- 6 个状态卡片 -->
+            <div class="stats-grid-6" id="status-cards"></div>
+
+            <!-- 搜索与筛选 -->
+            <div class="toolbar">
+                <div class="search-bar">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="search-input" placeholder="Search candidates by name or position..." oninput="filterData()">
+                </div>
+                <select class="filter-select" id="filter-status" onchange="filterData()">
+                    <option value="">All Status</option>
+                    <option value="New">New</option>
+                    <option value="Shortlisted">Shortlisted</option>
+                    <option value="Screening">Screening</option>
+                    <option value="Interview">Interview</option>
+                    <option value="Offered">Offered</option>
+                    <option value="Hired">Hired</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </div>
+
+            <!-- 左右布局网格 -->
+            <div class="recruit-grid">
+                
+                <!-- 左侧候选人表格 -->
+                <div class="table-container">
+                    <div class="table-header" id="table-title">Candidates (0)</div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Position</th>
+                                    <th>Match</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="candidate-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 右侧详情面板 -->
+                <div class="detail-panel">
+                    <!-- 空状态 -->
+                    <div class="detail-empty" id="detail-empty">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <div style="font-weight: 600; color: #475569; margin-bottom: 5px;">Select a candidate</div>
+                        <div style="font-size: 13px;">Click on a row to view details</div>
+                    </div>
+
+                    <!-- 详情内容 -->
+                    <div class="detail-content" id="detail-content">
+                        <div class="detail-header">
+                            <div class="detail-name" id="d-name">-</div>
+                            <div class="detail-pos" id="d-pos">-</div>
+                            <span class="status-badge detail-status" id="d-status">-</span>
+                        </div>
+                        
+                        <div class="detail-tabs">
+                            <div class="detail-tab-btn active" onclick="switchDetailTab('info', this)">Info</div>
+                            <div class="detail-tab-btn" onclick="switchDetailTab('interview', this)">Interviews</div>
+                        </div>
+
+                        <div class="detail-body" id="detail-tab-info">
+                            <div class="info-row"><i class="fa-regular fa-envelope"></i> <span id="d-email">Not Set</span></div>
+                            <div class="info-row"><i class="fa-solid fa-phone"></i> <span id="d-phone">Not Set</span></div>
+                            <div class="info-row"><i class="fa-solid fa-location-dot"></i> <span id="d-location">Not Set</span></div>
+                            <div class="info-row"><i class="fa-solid fa-briefcase"></i> <span id="d-exp">Not Set</span></div>
+                            <div class="info-row"><i class="fa-regular fa-calendar"></i> <span id="d-date">Applied: Unknown</span></div>
+                            
+                            <div class="skills-container">
+                                <div class="skills-title">Skills</div>
+                                <div id="d-skills">No skills listed</div>
+                            </div>
+                            
+                            <div class="match-score-box">
+                                <div class="match-score-header">
+                                    <span>Match Score</span>
+                                    <span id="d-match-text">0%</span>
+                                </div>
+                                <div class="match-score-bar">
+                                    <div class="bar-fill" id="d-match-bar" style="width: 0%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- 简历下载 -->
+                            <div id="resume-container" style="margin-top: 20px; display: none;">
+                                <div class="skills-title">Resume</div>
+                                <a id="d-resume-link" href="#" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 8px; color: #475569; text-decoration: none; font-size: 13px; font-weight: 600;">
+                                    <i class="fa-regular fa-file-pdf" style="color: #ef4444;"></i> View Resume
+                                </a>
+                            </div>
+
+                            <!-- 底部操作按钮 (发邮件) -->
+                            <div style="margin-top: 25px; border-top: 1px solid #e2e8f0; padding-top: 20px; display: flex; gap: 10px;">
+                                <button onclick="sendEmail('Offer')" style="flex: 1; background: #10b981; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s;" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
+                                    <i class="fa-solid fa-check"></i> Send Offer
+                                </button>
+                                <button onclick="sendEmail('Reject')" style="flex: 1; background: #ef4444; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s;" onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'">
+                                    <i class="fa-solid fa-xmark"></i> Reject
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Interviews Tab -->
+                        <div class="detail-body" id="detail-tab-interview" style="display: none;">
+                            <div id="interview-list">
+                                <p style="font-size: 13px; color: #94a3b8; text-align: center; margin-top: 30px;">Select a candidate to view interviews.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Schedule Interview Modal -->
+    <div id="schedule-modal" class="schedule-modal-overlay" onclick="handleScheduleOverlayClick(event)">
+        <div class="schedule-modal" role="dialog" aria-modal="true" aria-labelledby="schedule-modal-title">
+            <div class="schedule-modal-header">
+                <h2 id="schedule-modal-title">Schedule Interview</h2>
+                <button type="button" class="schedule-modal-close" onclick="closeScheduleModal()" aria-label="Close">&times;</button>
+            </div>
+            <p id="schedule-candidate-name" style="font-size:13px;color:#64748b;margin-top:-14px;margin-bottom:20px;"></p>
+            <form id="schedule-form">
+                <div class="schedule-form-grid">
+                    <div class="schedule-form-group">
+                        <label for="interview-date">Date</label>
+                        <input type="date" id="interview-date" required>
+                    </div>
+                    <div class="schedule-form-group">
+                        <label for="interview-time">Time</label>
+                        <input type="time" id="interview-time" required>
+                    </div>
+                    <div class="schedule-form-group full">
+                        <label for="interview-type">Interview Type</label>
+                        <select id="interview-type" required>
+                            <option value="Screening">Screening</option>
+                            <option value="Technical">Technical</option>
+                            <option value="HR Round">HR Round</option>
+                            <option value="Final Round">Final Round</option>
+                            <option value="Culture Fit">Culture Fit</option>
+                        </select>
+                    </div>
+                    <div class="schedule-form-group full">
+                        <label for="interviewer">Interviewer</label>
+                        <input type="text" id="interviewer" maxlength="150" placeholder="e.g. Ahmad Ibrahim" required>
+                    </div>
+                </div>
+                <div class="schedule-modal-actions">
+                    <button type="button" class="schedule-cancel-btn" onclick="closeScheduleModal()">Cancel</button>
+                    <button type="submit" class="schedule-submit-btn" id="schedule-submit">Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser'));
+        if (!loggedInUser) window.location.href = "index.html";
+
+        let allCandidates = [];
+        let currentSelectedCandidate = null; 
+
+        // ==========================================
+        // 1. 初始化加载与定时刷新
+        // ==========================================
+        function loadData() {
+            return fetch(PH_ORIGIN + '/api/hr/candidates')
+                .then(res => res.json())
+                .then(data => {
+                    allCandidates = data;
+                    renderStats(data);
+                    renderTable(data);
+                })
+                .catch(err => console.error("Error loading candidates:", err));
+        }
+        
+        loadData();
+        setInterval(() => {
+            loadData(); // 每 15 秒自动刷新候选人列表
+        }, 15000);
+
+
+        // ==========================================
+        // 3. 渲染卡片和表格
+        // ==========================================
+        function renderStats(data) {
+            const counts = { New: 0, Shortlisted: 0, Screening: 0, Interview: 0, Offered: 0, Hired: 0, Rejected: 0 };
+            data.forEach(c => { if (counts[c.status] !== undefined) counts[c.status]++; });
+
+            document.getElementById('status-cards').innerHTML = `
+                <div class="stat-card"><div class="value">${counts['New']}</div><span class="status-badge bg-new">New</span></div>
+                <div class="stat-card"><div class="value">${counts['Shortlisted']}</div><span class="status-badge bg-shortlisted">Shortlisted</span></div>
+                <div class="stat-card"><div class="value">${counts['Screening']}</div><span class="status-badge bg-screening">Screening</span></div>
+                <div class="stat-card"><div class="value">${counts['Interview']}</div><span class="status-badge bg-interview">Interview</span></div>
+                <div class="stat-card"><div class="value">${counts['Offered']}</div><span class="status-badge bg-offered">Offered</span></div>
+                <div class="stat-card"><div class="value">${counts['Hired']}</div><span class="status-badge bg-hired">Hired</span></div>
+                <div class="stat-card"><div class="value">${counts['Rejected']}</div><span class="status-badge bg-rejected">Rejected</span></div>
+            `;
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('candidate-table-body');
+            tbody.innerHTML = '';
+            document.getElementById('table-title').innerText = `Candidates (${data.length})`;
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 30px;">No candidates found.</td></tr>`;
+                return;
+            }
+
+            data.forEach(c => {
+                let barColor = '#10b981';
+                if (c.match_score < 80) barColor = '#f59e0b';
+                if (c.match_score < 70) barColor = '#ef4444';
+
+                let badgeClass = 'bg-' + String(c.status || 'New').toLowerCase();
+
+                const safeJson = JSON.stringify(c).replace(/"/g, '&quot;');
+
+                tbody.innerHTML += `
+                    <tr onclick="showCandidateDetail(${safeJson}, this)">
+                        <td>
+                            <div style="font-weight: 600; color: #0f172a;">${c.name}</div>
+                            <div style="font-size: 12px; color: #64748b;">${c.location || 'Unknown'}</div>
+                        </td>
+                        <td>${c.position}</td>
+                        <td>
+                            <div class="match-bar">
+                                <div class="bar-bg"><div class="bar-fill" style="width: ${c.match_score}%; background: ${barColor};"></div></div>
+                                <span style="font-size: 12px; font-weight: 600;">${c.match_score}%</span>
+                            </div>
+                        </td>
+                        <td><span class="status-badge ${badgeClass}">${c.status}</span></td>
+                        <td>
+                            <button class="action-btn"><i class="fa-regular fa-eye"></i></button>
+                            <button type="button" class="action-btn" title="Schedule Interview" aria-label="Schedule Interview" onclick="event.stopPropagation(); openScheduleModal(${Number(c.id)})"><i class="fa-regular fa-calendar"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // ==========================================
+        // 4. 点击行显示详情 (核心数据渲染)
+        // ==========================================
+        function showCandidateDetail(candidate, rowElement) {
+            currentSelectedCandidate = candidate;
+            loadCandidateInterviews(candidate.id);
+            
+            // 处理表格选中样式
+            document.querySelectorAll('#candidate-table-body tr').forEach(tr => tr.classList.remove('selected'));
+            if(rowElement) rowElement.classList.add('selected');
+
+            // 切换面板显示
+            document.getElementById('detail-empty').style.display = 'none';
+            document.getElementById('detail-content').style.display = 'flex';
+
+            // 渲染基础信息
+            document.getElementById('d-name').innerText = candidate.name || 'Unknown';
+            document.getElementById('d-pos').innerText = candidate.position || 'Unknown';
+            
+            // 状态标签
+            let badgeClass = 'bg-' + String(candidate.status || 'New').toLowerCase();
+            
+            const statusEl = document.getElementById('d-status');
+            statusEl.className = `status-badge detail-status ${badgeClass}`;
+            statusEl.innerText = candidate.status || 'New';
+
+            // 联系信息
+            document.getElementById('d-email').innerText = candidate.email || 'Not Set';
+            document.getElementById('d-phone').innerText = candidate.phone || 'Not Set';
+            document.getElementById('d-location').innerText = candidate.location || 'Not Set';
+            document.getElementById('d-exp').innerText = (candidate.experience || '0') + ' years experience';
+            
+            // 日期格式化
+            const dateStr = candidate.created_at ? new Date(candidate.created_at).toLocaleDateString() : 'Unknown';
+            document.getElementById('d-date').innerText = 'Applied: ' + dateStr;
+
+            // 简历下载
+            const resumeBox = document.getElementById('resume-container');
+            if (candidate.resume_path) {
+                resumeBox.style.display = 'block';
+                document.getElementById('d-resume-link').href = `${PH_ORIGIN}/uploads/${candidate.resume_path}`;
+            } else {
+                resumeBox.style.display = 'none';
+            }
+
+            // 技能标签
+            let skillsHTML = '';
+            if (candidate.skills) {
+                const skillsArr = candidate.skills.split(',');
+                skillsArr.forEach(skill => {
+                    skillsHTML += `<span class="skill-tag">${skill.trim()}</span>`;
+                });
+            } else {
+                skillsHTML = '<span style="font-size: 13px; color:#94a3b8;">No skills listed</span>';
+            }
+            document.getElementById('d-skills').innerHTML = skillsHTML;
+
+            // 匹配度进度条
+            document.getElementById('d-match-text').innerText = (candidate.match_score || 0) + '%';
+            let barColor = '#10b981';
+            if (candidate.match_score < 80) barColor = '#f59e0b';
+            if (candidate.match_score < 70) barColor = '#ef4444';
+            
+            const matchBar = document.getElementById('d-match-bar');
+            matchBar.style.width = (candidate.match_score || 0) + '%';
+            matchBar.style.background = barColor;
+
+            // 重置 Tab 到 Info
+            switchDetailTab('info', document.querySelector('.detail-tab-btn'));
+        }
+
+        // ==========================================
+        // 5. 详情 Tabs 切换
+        // ==========================================
+        function switchDetailTab(tabId, btn) {
+            document.querySelectorAll('.detail-tab-btn').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+
+            document.getElementById('detail-tab-info').style.display = 'none';
+            document.getElementById('detail-tab-interview').style.display = 'none';
+
+            document.getElementById('detail-tab-' + tabId).style.display = 'block';
+            if (tabId === 'interview' && currentSelectedCandidate) {
+                loadCandidateInterviews(currentSelectedCandidate.id);
+            }
+        }
+
+        // ==========================================
+        // 6. 发邮件 (Offer / Reject)
+        // ==========================================
+        async function sendEmail(action) {
+            if (!currentSelectedCandidate) return alert("Please select a candidate first.");
+            if (!currentSelectedCandidate.email) return alert("This candidate doesn't have an email address.");
+
+            const confirmMsg = action === 'Offer' ? 'Send OFFER email to this candidate?' : 'Send REJECTION email?';
+            if (!await uiConfirm(confirmMsg, { title: 'Please Confirm', okText: 'Confirm' })) return;
+
+            fetch(PH_ORIGIN + '/api/hr/send-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    candidateEmail: currentSelectedCandidate.email,
+                    candidateName: currentSelectedCandidate.name,
+                    position: currentSelectedCandidate.position,
+                    action: action
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) return alert("❌ " + data.error);
+                alert("✅ " + data.message);
+                loadData(); // 重新加载数据，更新状态，不刷新页面
+            })
+            .catch(err => alert("Failed to connect to server."));
+        }
+
+        // ==========================================
+        // 7. 搜索与筛选
+        // ==========================================
+        function filterData() {
+            const search = document.getElementById('search-input').value.toLowerCase();
+            const status = document.getElementById('filter-status').value;
+
+            const filtered = allCandidates.filter(c => {
+                const matchSearch = c.name.toLowerCase().includes(search) || c.position.toLowerCase().includes(search);
+                const matchStatus = status ? c.status === status : true;
+                return matchSearch && matchStatus;
+            });
+
+            renderTable(filtered);
+        }
+
+
+        // ==========================================
+        // 8. Schedule Interview
+        // ==========================================
+        function openScheduleModal(candidateId) {
+            const candidate = allCandidates.find(item => String(item.id) === String(candidateId));
+            if (!candidate) {
+                alert('Candidate not found. Please refresh the page and try again.');
+                return;
+            }
+
+            currentSelectedCandidate = candidate;
+            document.getElementById('schedule-candidate-name').innerText =
+                'Schedule an interview for ' + (candidate.name || 'this candidate');
+            document.getElementById('schedule-form').reset();
+
+            // Prevent selecting a date earlier than today (local browser date).
+            const today = new Date();
+            const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
+                .toISOString().slice(0, 10);
+            document.getElementById('interview-date').min = localToday;
+
+            document.getElementById('schedule-modal').classList.add('show');
+        }
+
+        function closeScheduleModal() {
+            document.getElementById('schedule-modal').classList.remove('show');
+            document.getElementById('schedule-form').reset();
+        }
+
+        function handleScheduleOverlayClick(event) {
+            if (event.target.id === 'schedule-modal') closeScheduleModal();
+        }
+
+        document.getElementById('schedule-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            if (!currentSelectedCandidate || !currentSelectedCandidate.id) {
+                alert('Please select a candidate first.');
+                return;
+            }
+
+            const submitButton = document.getElementById('schedule-submit');
+            const interviewData = {
+                candidate_id: currentSelectedCandidate.id,
+                interview_date: document.getElementById('interview-date').value,
+                interview_time: document.getElementById('interview-time').value,
+                interview_type: document.getElementById('interview-type').value,
+                interviewer: document.getElementById('interviewer').value.trim()
+            };
+
+            if (!interviewData.interview_date || !interviewData.interview_time || !interviewData.interviewer) {
+                alert('Please complete all fields.');
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.textContent = 'Scheduling...';
+
+            try {
+                const response = await fetch(PH_ORIGIN + '/api/hr/interviews', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(interviewData)
+                });
+                const result = await response.json();
+
+                if (!response.ok) throw new Error(result.error || 'Failed to schedule interview.');
+
+                alert('Interview scheduled successfully!');
+                closeScheduleModal();
+
+                // Refresh candidates so the Interview status card and row are updated.
+                await loadData();
+                const refreshedCandidate = allCandidates.find(
+                    item => Number(item.id) === Number(interviewData.candidate_id)
+                );
+                if (refreshedCandidate) {
+                    currentSelectedCandidate = refreshedCandidate;
+                    loadCandidateInterviews(refreshedCandidate.id);
+                }
+            } catch (error) {
+                console.error('Schedule interview error:', error);
+                alert(error.message || 'Failed to connect to server.');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Schedule';
+            }
+        });
+
+        // ==========================================
+        // 9. Load Candidate Interviews
+        // ==========================================
+        async function loadCandidateInterviews(candidateId) {
+            const container = document.getElementById('interview-list');
+            if (!container) return;
+            container.innerHTML = '<p style="text-align:center;color:#94a3b8;margin-top:25px;">Loading interviews...</p>';
+
+            try {
+                const response = await fetch(`${PH_ORIGIN}/api/hr/interviews/${encodeURIComponent(candidateId)}`);
+                const interviews = await response.json();
+                if (!response.ok) throw new Error(interviews.error || 'Unable to load interviews.');
+
+                if (!Array.isArray(interviews) || interviews.length === 0) {
+                    container.innerHTML = '<p style="font-size:13px;color:#94a3b8;text-align:center;margin-top:30px;">No interviews scheduled yet.</p>';
+                    return;
+                }
+
+                container.innerHTML = interviews.map(interview => {
+                    const dateValue = String(interview.interview_date || '').slice(0, 10);
+                    const dateParts = dateValue.split('-');
+                    const displayDate = dateParts.length === 3
+                        ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` : dateValue;
+                    const timeValue = String(interview.interview_time || '').slice(0, 5);
+                    return `
+                        <div class="interview-record">
+                            <h4><i class="fa-regular fa-calendar-check" style="color:#4f46e5;margin-right:6px;"></i>${escapeHtml(interview.interview_type || 'Interview')}</h4>
+                            <p><i class="fa-regular fa-calendar" style="width:17px;"></i> Date: ${escapeHtml(displayDate)}</p>
+                            <p><i class="fa-regular fa-clock" style="width:17px;"></i> Time: ${escapeHtml(timeValue)}</p>
+                            <p><i class="fa-regular fa-user" style="width:17px;"></i> Interviewer: ${escapeHtml(interview.interviewer || 'Not specified')}</p>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Load interviews error:', error);
+                container.innerHTML = '<p style="font-size:13px;color:#ef4444;text-align:center;margin-top:25px;">Unable to load interviews. Please try again.</p>';
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            })[character]);
+        }
+
+        function logout() {
+            localStorage.removeItem('loggedInUser');
+            window.location.href = "index.html";
+        }
+    </script>
+</body>
+</html>

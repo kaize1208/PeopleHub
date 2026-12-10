@@ -1,0 +1,87 @@
+/* PeopleHub 公开页面样式：index / login / register / apply 共用。
+   设计 token 与 theme.css（员工/HR 系统）保持一致。 */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root{
+  --ph-bg:#f8fafc; --ph-border:#e2e8f0; --ph-border-strong:#cbd5e1;
+  --ph-text:#1e293b; --ph-heading:#0f172a; --ph-muted:#64748b;
+  --ph-primary:#4f46e5; --ph-primary-dark:#4338ca; --ph-primary-soft:#e0e7ff;
+  --ph-radius:12px; --ph-radius-sm:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter','Segoe UI',sans-serif}
+.fa,.fas,.far,.fa-solid,.fa-regular,.fa-brands{font-family:"Font Awesome 6 Free","Font Awesome 6 Brands"}
+.fa-regular,.far{font-weight:400}.fa-solid,.fas{font-weight:900}
+body.landing{background:var(--ph-bg);color:var(--ph-heading)}
+
+/* ---------- 背景轮播（login / register / apply 共用） ---------- */
+body.auth-page{min-height:100vh;background:#0f172a;color:var(--ph-text)}
+.bg-slider{position:fixed;inset:0;z-index:-2}
+.bg-slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.5s ease-in-out}
+.bg-slide.active{opacity:1}
+.bg-overlay{position:fixed;inset:0;z-index:-1;background:linear-gradient(to right,rgba(15,23,42,.72),rgba(15,23,42,.3) 50%,rgba(15,23,42,.62))}
+
+/* ---------- 页面布局：左欢迎语 + 右卡片 ---------- */
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:space-between;gap:48px;padding:40px 8%}
+.auth-layout.center{justify-content:center}
+.welcome-text{color:#fff;max-width:500px;align-self:flex-end;margin-bottom:20px}
+.welcome-text h1{font-size:42px;font-weight:800;line-height:1.2;margin-bottom:15px;text-shadow:0 4px 15px rgba(0,0,0,.4)}
+.welcome-text p{font-size:18px;line-height:1.6;color:#cbd5e1}
+
+/* ---------- 卡片 ---------- */
+.auth-card{position:relative;width:100%;max-width:460px;background:rgba(255,255,255,.98);border:1px solid rgba(255,255,255,.5);border-radius:20px;padding:40px 44px;box-shadow:0 25px 50px -12px rgba(0,0,0,.5)}
+.auth-card.wide{max-width:680px}
+.auth-card h2.card-title{font-size:24px;font-weight:700;color:var(--ph-heading);margin-bottom:6px}
+.auth-card .subtitle{font-size:14px;color:var(--ph-muted);margin-bottom:24px}
+.back-home{display:inline-flex;align-items:center;gap:6px;margin-bottom:20px;padding:8px 12px;border-radius:var(--ph-radius-sm);background:#f1f5f9;color:var(--ph-muted);font-size:13px;font-weight:600;text-decoration:none;transition:.2s}
+.back-home:hover{color:var(--ph-primary);background:var(--ph-primary-soft)}
+
+/* 品牌标志（和系统侧边栏同一个图标） */
+.logo-section{text-align:center;margin-bottom:26px}
+.logo-icon{width:56px;height:56px;margin:0 auto 14px;display:grid;place-items:center;border-radius:16px;background:var(--ph-primary);color:#fff;font-size:28px;box-shadow:0 10px 20px rgba(79,70,229,.35)}
+.logo-section h1,.logo-section h2{font-size:26px;font-weight:800;color:var(--ph-heading);margin-bottom:4px}
+.logo-section p{font-size:14px;color:var(--ph-muted)}
+
+/* ---------- 表单 ---------- */
+.input-group,.form-group{margin-bottom:18px;flex:1}
+.input-group label,.form-group label{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:7px}
+.form-row{display:flex;gap:16px}
+.input-group input:not([type=checkbox]),.form-group input:not([type=checkbox]):not([type=file]),.input-group select,.form-group select{
+  width:100%;padding:12px 14px;border:1px solid var(--ph-border-strong);border-radius:10px;background:#fff;font-size:14px;color:var(--ph-text);transition:.2s}
+.form-group input[type=file]{width:100%;padding:10px;border:1px dashed var(--ph-border-strong);border-radius:10px;background:#f8fafc;font-size:13px}
+input::placeholder{color:#94a3b8;opacity:1}
+input:focus,select:focus{outline:none;border-color:var(--ph-primary);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.password-wrapper{position:relative}
+.toggle-password{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#94a3b8;cursor:pointer}
+.toggle-password:hover{color:var(--ph-primary)}
+.check-row{display:flex;align-items:flex-start;gap:10px;font-size:12px;color:#475569}
+.check-row input{margin-top:3px}
+.check-row label{margin:0;font-weight:400}
+
+.submit-btn,.btn-submit{width:100%;margin-top:8px;padding:13px;border:0;border-radius:10px;background:var(--ph-primary);color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:.2s}
+.submit-btn:hover,.btn-submit:hover{background:var(--ph-primary-dark);transform:translateY(-2px);box-shadow:0 8px 20px rgba(79,70,229,.35)}
+.submit-btn:disabled,.btn-submit:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
+.submit-btn:focus-visible,.btn-submit:focus-visible,.back-home:focus-visible{outline:2px solid var(--ph-primary);outline-offset:2px}
+.form-footer{text-align:center;margin-top:20px;font-size:14px;color:var(--ph-muted)}
+.form-footer a{color:var(--ph-primary);font-weight:600;text-decoration:none}
+
+/* ---------- 技能下拉（apply） ---------- */
+.dropdown-trigger{width:100%;min-height:45px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--ph-border-strong);border-radius:10px;background:#fff;font-size:14px;color:#94a3b8;cursor:pointer;transition:.2s}
+.dropdown-trigger.active{border-color:var(--ph-primary);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.dropdown-trigger.has-value{color:var(--ph-text)}
+.dropdown-trigger i{font-size:12px;transition:transform .2s}
+.dropdown-trigger.active i{transform:rotate(180deg)}
+.dropdown-menu{position:absolute;z-index:99999;display:none;flex-wrap:wrap;gap:10px;max-height:200px;overflow-y:auto;padding:15px;background:#fff;border:1px solid var(--ph-border);border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.15)}
+.dropdown-menu.show{display:flex}
+.skill-checkbox{display:none}
+.skill-label{display:inline-flex;align-items:center;padding:6px 14px;border-radius:20px;border:1px solid transparent;background:#f1f5f9;color:#475569;font-size:13px;font-weight:500;cursor:pointer;user-select:none;transition:.2s}
+.skill-label:hover{background:var(--ph-border)}
+.skill-checkbox:checked+.skill-label{background:var(--ph-primary-soft);color:var(--ph-primary);border-color:#c7d2fe;font-weight:600}
+.skill-checkbox:checked+.skill-label::before{content:'\f00c';font-family:'Font Awesome 6 Free';font-weight:900;margin-right:6px;font-size:11px}
+
+@media(max-width:900px){
+  .auth-layout{flex-direction:column-reverse;justify-content:center;padding:24px 16px;gap:24px}
+  .welcome-text{align-self:flex-start;margin:0}
+  .welcome-text h1{font-size:30px}.welcome-text p{font-size:15px}
+  .auth-card{padding:28px 22px}.form-row{flex-direction:column;gap:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -1,0 +1,2284 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employees - PeopleHub</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 40px 50px;
+            max-width: 1400px;
+            min-width: 0;
+            background: #f8fafc;
+        }
+
+        /* Page Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        /* Search */
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px 20px 12px 45px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+            background: white;
+        }
+
+            .search-bar:focus {
+                border-color: #4f46e5;
+                box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            }
+
+        .search-icon {
+            position: absolute;
+            left: 18px;
+            top: 14px;
+            color: #94a3b8;
+            font-size: 16px;
+            pointer-events: none;
+        }
+
+        /* Add Button */
+        .add-btn {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+            .add-btn:hover {
+                background: #4338ca;
+            }
+
+        /* Table */
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 750px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 15px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 15px 20px;
+            font-size: 14px;
+            color: #1e293b;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Employee Information */
+        .emp-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 200px;
+        }
+
+        .emp-avatar {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            border-radius: 50%;
+            background: #e0e7ff;
+            color: #4f46e5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .emp-name {
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .emp-role {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        /* Status */
+        .role-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #f1f5f9; color: #475569; }
+        .role-pill.role-executive { background: #e0e7ff; color: #3730a3; }
+        .role-pill.role-director { background: #f3e8ff; color: #7e22ce; }
+        .role-pill.role-hr { background: #fee2e2; color: #b91c1c; }
+        .status-badge {
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .status-active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-on-leave {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .status-resigned {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* Loading / Empty State */
+        .table-message {
+            text-align: center;
+            color: #94a3b8;
+            padding: 35px 20px;
+        }
+
+        .error-message {
+            color: #dc2626;
+        }
+
+        /* Employee Count */
+        .employee-count {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        /* Fixed page layout: keep the sidebar fixed and scroll the employee list. */
+        html, body {
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            height: 100vh;
+            max-height: 100vh;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+
+        .main-content {
+            height: 100vh;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex: 1 1 0;
+        }
+
+        .page-header,
+        .search-and-filters,
+        .employee-count {
+            flex-shrink: 0;
+        }
+
+        .table-container {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+            scrollbar-gutter: stable;
+        }
+
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: #f1f5f9;
+            box-shadow: 0 1px 0 #e2e8f0;
+        }
+        tbody td { position: relative; z-index: 1; }
+
+        .search-and-filters {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .search-wrapper {
+            flex: 1 1 320px;
+            margin-bottom: 0;
+        }
+
+        .filter-select {
+            min-width: 190px;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+            color: #334155;
+            font-size: 14px;
+        }
+
+        .action-cell {
+            white-space: nowrap;
+        }
+
+        .edit-btn {
+            border: 1px solid #c7d2fe;
+            background: #eef2ff;
+            color: #4338ca;
+            padding: 7px 11px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+            .edit-btn:hover {
+                background: #e0e7ff;
+            }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(15, 23, 42, .55);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+            .modal-overlay.open {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+        .edit-modal {
+            width: min(760px, 100%);
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            background: #fff;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
+        }
+
+        .edit-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+            .edit-modal-header h2 {
+                margin: 0;
+                font-size: 20px;
+                color: #0f172a;
+            }
+
+        .modal-close {
+            width: 34px;
+            height: 34px;
+            border: 0;
+            border-radius: 8px;
+            background: #f1f5f9;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .employee-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0 16px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+            .form-group label {
+                display: block;
+                margin-bottom: 6px;
+                font-size: 13px;
+                font-weight: 600;
+                color: #475569;
+            }
+
+            .form-group input, .form-group select, .form-group textarea {
+                width: 100%;
+                padding: 10px 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                font: inherit;
+                font-size: 14px;
+                background: #fff;
+                color: #1e293b;
+            }
+
+                .form-group input:disabled, .form-group select:disabled, .form-group textarea:disabled {
+                    background: #f8fafc;
+                    color: #475569;
+                    cursor: default;
+                }
+
+                .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+                    outline: none;
+                    border-color: #4f46e5;
+                    box-shadow: 0 0 0 3px rgba(79, 70, 229, .1);
+                }
+
+
+        .employment-status-panel {
+            margin-top: 18px;
+            padding: 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+
+            .employment-status-panel h3 {
+                margin: 0 0 6px;
+                color: #0f172a;
+                font-size: 14px;
+            }
+
+            .employment-status-panel p {
+                margin: 0 0 12px;
+                color: #64748b;
+                font-size: 12px;
+                line-height: 1.5;
+            }
+
+        .employment-status-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+            .employment-status-controls select {
+                min-width: 180px;
+                padding: 9px 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                background: #fff;
+                color: #334155;
+                font: inherit;
+                font-size: 13px;
+            }
+
+        .status-update-btn {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            background: #4f46e5;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .status-update-btn:hover {
+                background: #4338ca;
+            }
+
+        .modal-btn.danger {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+            .modal-btn.danger:hover {
+                background: #fee2e2;
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .modal-btn {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 16px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+            .modal-btn.cancel {
+                background: #f1f5f9;
+                color: #334155;
+            }
+
+            .modal-btn.save {
+                background: #4f46e5;
+                color: #fff;
+            }
+
+            .modal-btn.edit {
+                background: #eef2ff;
+                color: #4338ca;
+            }
+
+            .modal-btn:disabled {
+                opacity: .6;
+                cursor: not-allowed;
+            }
+
+        .edit-note {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-top: 4px;
+        }
+
+
+        .add-employee-modal {
+            width: min(760px, 100%);
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            background: #fff;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
+        }
+
+            .add-employee-modal .form-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0 16px;
+            }
+
+            .add-employee-modal .form-group.full-width {
+                grid-column: 1 / -1;
+            }
+
+        .add-employee-modal-note {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.5;
+            margin: 4px 0 0;
+        }
+
+        @media (max-width: 650px) {
+            .add-employee-modal .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .employee-detail-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .edit-modal {
+                padding: 18px;
+            }
+        }
+
+
+        /* Bank account visibility */
+        .input-with-action {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+            .input-with-action input {
+                padding-right: 46px !important;
+                width: 100%;
+            }
+
+        .field-icon-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 34px;
+            height: 34px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+        }
+
+            .field-icon-btn:hover {
+                background: #eef2ff;
+                color: #4f46e5;
+            }
+
+        .photo-upload-box {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 12px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+
+        .photo-preview {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #e0e7ff;
+            background: #e2e8f0;
+        }
+
+        .photo-upload-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .photo-upload-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid #c7d2fe;
+            background: #eef2ff;
+            color: #4338ca;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .photo-upload-btn:hover {
+                background: #e0e7ff;
+            }
+
+        .photo-help {
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        .custom-dialog-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 20000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15,23,42,.55);
+            backdrop-filter: blur(3px);
+            opacity: 0;
+            transition: opacity .18s ease;
+        }
+
+            .custom-dialog-backdrop.show {
+                opacity: 1;
+            }
+
+        .custom-dialog {
+            width: min(430px,100%);
+            background: #fff;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 24px 70px rgba(15,23,42,.28);
+            transform: translateY(10px) scale(.98);
+            transition: transform .18s ease;
+        }
+
+        .custom-dialog-backdrop.show .custom-dialog {
+            transform: translateY(0) scale(1);
+        }
+
+        .custom-dialog-icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            font-size: 20px;
+            background: #eef2ff;
+            color: #4f46e5;
+        }
+
+            .custom-dialog-icon.warning {
+                background: #fff7ed;
+                color: #ea580c;
+            }
+
+            .custom-dialog-icon.danger {
+                background: #fef2f2;
+                color: #dc2626;
+            }
+
+        .custom-dialog h3 {
+            margin: 0 0 8px;
+            color: #0f172a;
+            font-size: 19px;
+        }
+
+        .custom-dialog p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.65;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+
+        .custom-dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            margin-top: 24px;
+        }
+
+        .custom-dialog-btn {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .custom-dialog-btn.secondary {
+                background: #f1f5f9;
+                color: #334155;
+            }
+
+            .custom-dialog-btn.primary {
+                background: #4f46e5;
+                color: #fff;
+            }
+
+            .custom-dialog-btn.danger {
+                background: #dc2626;
+                color: #fff;
+            }
+
+            .custom-dialog-btn:hover {
+                filter: brightness(.97);
+            }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 25px 18px;
+            }
+
+            .page-header {
+                align-items: flex-start;
+                gap: 15px;
+                flex-direction: column;
+            }
+
+            .add-btn {
+                width: fit-content;
+            }
+        }
+
+        /* PeopleHub shared navigation + header (Payroll/Profile reference) */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            background-color: #0f172a;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            flex-shrink: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            background-color: #3b82f6;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .sidebar-title h2 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .sidebar-title p {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin: 15px 25px 5px;
+        }
+
+        .sidebar a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+            margin: 2px 10px;
+            border-radius: 8px;
+        }
+
+            .sidebar a:hover {
+                color: white;
+                background-color: rgba(255,255,255,0.05);
+            }
+
+            .sidebar a.active {
+                background-color: rgba(255,255,255,0.1);
+                color: #93c5fd;
+                font-weight: 600;
+            }
+
+                .sidebar a.active i {
+                    color: #93c5fd;
+                }
+
+            .sidebar a i {
+                width: 18px;
+                font-size: 16px;
+                flex-shrink: 0;
+            }
+
+        /* MAIN LAYOUT */
+
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            min-height: 0;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .top-header {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 0 30px;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            height: 68px;
+            min-height: 68px;
+            flex-shrink: 0;
+        }
+
+        .logout {
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 38px;
+            padding: 8px 16px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #ef4444;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background .2s ease, border-color .2s ease;
+        }
+
+            .logout:hover {
+                background: #fee2e2;
+                border-color: #fca5a5;
+            }
+
+        .content-area {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 32px 46px;
+            scrollbar-gutter: stable;
+        }
+
+
+        /* Employees: header stays in place, sidebar and table scroll independently */
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            margin: 0;
+            background: #f8fafc;
+        }
+
+        .main-wrapper {
+            flex: 1;
+            min-width: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .top-header {
+            justify-content: flex-end;
+        }
+
+        .content-area {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 32px 46px;
+        }
+
+            .content-area > .main-content {
+                flex: 1 1 0;
+                min-width: 0;
+                min-height: 0;
+                width: 100%;
+                max-width: none;
+                height: auto;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                background: transparent;
+            }
+
+        .main-content .table-container {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        .main-content .page-header {
+            flex-shrink: 0;
+        }
+
+        .sidebar {
+            flex-shrink: 0;
+        }
+
+        .search-bar:focus, .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+        }
+
+        .add-btn, .status-update-btn, .modal-btn.save, .custom-dialog-btn.primary {
+            background: #2563eb;
+        }
+
+            .add-btn:hover, .status-update-btn:hover {
+                background: #1d4ed8;
+            }
+
+        .edit-btn, .modal-btn.edit {
+            color: #2563eb;
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        @media(max-width:900px) {
+            .content-area {
+                padding: 24px 22px;
+            }
+        }
+
+        @media(max-width:650px) {
+            .sidebar {
+                width: 190px;
+            }
+
+            .content-area {
+                padding: 18px 14px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+
+<body>
+
+    <!-- STANDARD PEOPLEHUB HR SIDEBAR -->
+    <aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+
+
+    <div class="main-wrapper">
+        <header class="top-header">
+            <a class="logout" href="#" onclick="logout(); return false;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+        </header>
+        <div class="content-area">
+            <!-- MAIN CONTENT -->
+            <div class="main-content">
+
+                <!-- PAGE HEADER -->
+                <div class="page-header">
+
+                    <div>
+                        <h1 class="page-title">Employees</h1>
+
+                        <p class="page-subtitle" style="margin-bottom: 0;">
+                            Everyone in the company across all roles
+                        </p>
+                    </div>
+
+                    <button class="add-btn" type="button" onclick="openAddEmployeeModal()">
+
+                        <i class="fa-solid fa-plus"></i>
+                        Add Employee
+
+                    </button>
+
+                </div>
+
+
+                <!-- SEARCH AND FILTERS -->
+                <div class="search-and-filters">
+                    <div class="search-wrapper">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text"
+                               class="search-bar"
+                               id="search-input"
+                               placeholder="Search by name, staff ID, role, or department..."
+                               oninput="filterTable()">
+                    </div>
+
+                    <select id="department-filter" class="filter-select" onchange="filterTable()">
+                        <option value="all">All Departments</option>
+                    </select>
+
+                    <select id="role-filter" class="filter-select" onchange="filterTable()">
+                        <option value="all">All Roles</option>
+                        <option value="employee">Employee</option>
+                        <option value="executive">Executive</option>
+                        <option value="director">Director</option>
+                        <option value="hr">HR</option>
+                    </select>
+
+                    <select id="status-filter" class="filter-select" onchange="filterTable()">
+                        <option value="all">All Statuses</option>
+                        <option value="Active">Active</option>
+                        <option value="On Leave">On Leave</option>
+                        <option value="Resigned">Resigned</option>
+                    </select>
+                </div>
+
+
+                <!-- EMPLOYEE COUNT -->
+                <div class="employee-count" id="employee-count">
+                    Loading employees...
+                </div>
+
+
+                <!-- EMPLOYEE TABLE -->
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Staff ID</th>
+                                <th>Department</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Join Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="employee-table-body">
+
+                            <tr>
+                                <td colspan="7" class="table-message">
+                                    <i class="fa-solid fa-spinner fa-spin"></i>
+                                    Loading employees...
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+
+        </div>
+    </div>
+
+    <!-- ADD EMPLOYEE MODAL -->
+    <div id="addEmployeeOverlay" class="modal-overlay" onclick="closeAddEmployeeModal(event)">
+        <div class="add-employee-modal" role="dialog" aria-modal="true"
+             aria-labelledby="addEmployeeTitle" onclick="event.stopPropagation()">
+            <div class="edit-modal-header">
+                <div>
+                    <h2 id="addEmployeeTitle">Add New Employee</h2>
+                    <p style="margin:5px 0 0;color:#64748b;font-size:13px;">
+                        Create an employee account and send a welcome email.
+                    </p>
+                </div>
+                <button type="button" class="modal-close" onclick="closeAddEmployeeModal()" aria-label="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="addEmployeeForm" onsubmit="submitAddEmployee(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="add-staff-id">Staff ID *</label>
+                        <input id="add-staff-id" type="text" maxlength="20"
+                               placeholder="e.g. EMP1031" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="add-name">Employee Name *</label>
+                        <input id="add-name" type="text" maxlength="100"
+                               placeholder="Full name" required>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="add-email">Email Address *</label>
+                        <input id="add-email" type="email" maxlength="100"
+                               placeholder="employee@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-gender">Gender</label>
+                        <select id="add-gender">
+                            <option value="">Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-ic-number">IC / NRIC Number</label>
+                        <input id="add-ic-number" type="text" maxlength="20" placeholder="e.g. 000000-00-0000">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-date-of-birth">Date of Birth</label>
+                        <input id="add-date-of-birth" type="date">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-nationality">Nationality</label>
+                        <input id="add-nationality" type="text" maxlength="60" value="Malaysian">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-join-date">Join Date *</label>
+                        <input id="add-join-date" type="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-employment-type">Employment Type</label>
+                        <select id="add-employment-type">
+                            <option value="">Select employment type</option>
+                            <option value="Full-time">Full-time</option>
+                            <option value="Permanent">Permanent</option>
+                            <option value="Part-time">Part-time</option>
+                            <option value="Contract">Contract</option>
+                            <option value="Intern">Intern</option>
+                            <option value="Temporary">Temporary</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="add-department">Department</label>
+                        <input id="add-department" type="text" maxlength="100"
+                               placeholder="e.g. Engineering">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="add-position">Position</label>
+                        <input id="add-position" type="text" maxlength="100"
+                               placeholder="e.g. Software Engineer">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="add-phone">Phone</label>
+                        <input id="add-phone" type="text" maxlength="20"
+                               placeholder="+60 12-345 6789">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="add-bank-account">Bank Account</label>
+                        <input id="add-bank-account" type="text" maxlength="50"
+                               placeholder="Bank account number">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="add-bank-name">Bank Name</label>
+                        <input id="add-bank-name" type="text" maxlength="100" placeholder="e.g. Maybank">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-emergency-name">Emergency Contact Name</label>
+                        <input id="add-emergency-name" type="text" maxlength="100" placeholder="Contact person name">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-emergency-phone">Emergency Contact Phone</label>
+                        <input id="add-emergency-phone" type="text" maxlength="20" placeholder="+60 12-345 6789">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-emergency-relationship">Emergency Contact Relationship</label>
+                        <input id="add-emergency-relationship" type="text" maxlength="50" placeholder="e.g. Parent, Spouse">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="add-address">Address</label>
+                        <textarea id="add-address" rows="2" maxlength="255"
+                                  placeholder="Employee address"></textarea>
+                    </div>
+                </div>
+
+                <p class="add-employee-modal-note">
+                    The system will create an Employee account and generate a temporary password.
+                    The temporary login details will be sent to the email address above.
+                </p>
+
+                <div class="modal-actions">
+                    <button type="button" class="modal-btn cancel" onclick="closeAddEmployeeModal()">Cancel</button>
+                    <button type="submit" class="modal-btn save" id="createEmployeeBtn">
+                        <i class="fa-solid fa-user-plus"></i> Create Employee
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- EMPLOYEE DETAILS / EDIT MODAL -->
+    <div id="editEmployeeOverlay" class="modal-overlay" onclick="closeEditModal(event)">
+        <div class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="editEmployeeTitle" onclick="event.stopPropagation()">
+            <div class="edit-modal-header">
+                <div>
+                    <h2 id="editEmployeeTitle">Employee Details</h2>
+                    <p id="employeeModalSubtitle" style="margin:5px 0 0;color:#64748b;font-size:13px;"></p>
+                </div>
+                <button type="button" class="modal-close" onclick="closeEditModal()" aria-label="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="editEmployeeForm" onsubmit="saveEmployee(event)">
+                <input type="hidden" id="edit-staff-id">
+                <div class="employee-detail-grid">
+                    <div class="form-group">
+                        <label for="edit-name">Employee Name</label>
+                        <input id="edit-name" type="text" required maxlength="100" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-email">Email</label>
+                        <input id="edit-email" type="email" required maxlength="100" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-gender">Gender</label>
+                        <select id="edit-gender" disabled>
+                            <option value="">Not specified</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-ic-number">IC / NRIC Number</label>
+                        <input id="edit-ic-number" type="text" maxlength="20" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-date-of-birth">Date of Birth</label>
+                        <input id="edit-date-of-birth" type="date" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-nationality">Nationality</label>
+                        <input id="edit-nationality" type="text" maxlength="60" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-join-date">Join Date</label>
+                        <input id="edit-join-date" type="date" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-employment-type">Employment Type</label>
+                        <select id="edit-employment-type" disabled>
+                            <option value="">Not specified</option>
+                            <option value="Full-time">Full-time</option>
+                            <option value="Permanent">Permanent</option>
+                            <option value="Part-time">Part-time</option>
+                            <option value="Contract">Contract</option>
+                            <option value="Intern">Intern</option>
+                            <option value="Temporary">Temporary</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-department">Department</label>
+                        <input id="edit-department" type="text" maxlength="100" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-position">Position</label>
+                        <input id="edit-position" type="text" maxlength="100" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-phone">Phone</label>
+                        <input id="edit-phone" type="text" maxlength="20" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-bank-account">Bank Account</label>
+                        <div class="input-with-action">
+                            <input id="edit-bank-account" type="password" maxlength="50" autocomplete="off" disabled>
+                            <button type="button" class="field-icon-btn" id="toggleBankAccount" onclick="toggleBankAccountVisibility()" aria-label="Show bank account" title="Show bank account">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-bank-name">Bank Name</label>
+                        <input id="edit-bank-name" type="text" maxlength="100" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-emergency-name">Emergency Contact Name</label>
+                        <input id="edit-emergency-name" type="text" maxlength="100" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-emergency-phone">Emergency Contact Phone</label>
+                        <input id="edit-emergency-phone" type="text" maxlength="20" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-emergency-relationship">Emergency Contact Relationship</label>
+                        <input id="edit-emergency-relationship" type="text" maxlength="50" disabled>
+                    </div>
+                    <div class="form-group" style="grid-column:1/-1;">
+                        <label for="edit-address">Address</label>
+                        <textarea id="edit-address" rows="2" maxlength="255" disabled></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-update-status">Profile Update Status</label>
+                        <select id="edit-update-status" disabled>
+                            <option value="Approved">Approved</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Account Role</label>
+                        <input id="edit-role" type="text" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Registered Date</label>
+                        <input id="edit-created-at" type="text" disabled>
+                    </div>
+                    <div class="form-group" style="grid-column:1/-1;">
+                        <label>Profile Photo</label>
+                        <div class="photo-upload-box">
+                            <img id="edit-profile-preview" class="photo-preview" src="" alt="Employee profile photo">
+                            <div class="photo-upload-actions">
+                                <label class="photo-upload-btn" for="edit-profile-file"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo</label>
+                                <input id="edit-profile-file" type="file" accept="image/png,image/jpeg,image/webp" hidden disabled onchange="previewEmployeePhoto(event)">
+                                <span class="photo-help">JPG, PNG or WEBP. Maximum 5MB.</span>
+                                <span class="photo-help" id="photo-upload-status">No new photo selected.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="employment-status-panel">
+                    <h3><i class="fa-solid fa-user-check"></i> Employment Status</h3>
+                    <p>Use Resigned when an employee leaves the company. Their HR history will be kept.</p>
+                    <div class="employment-status-controls">
+                        <select id="edit-employment-status" disabled>
+                            <option value="Active">Active</option>
+                            <option value="Resigned">Resigned</option>
+                        </select>
+                        <button type="button" class="status-update-btn" id="enableEmploymentStatusBtn"
+                                onclick="enableEmploymentStatusEditing()">
+                            <i class="fa-solid fa-pen"></i> Change Status
+                        </button>
+                        <button type="button" class="status-update-btn" id="updateEmploymentStatusBtn"
+                                onclick="saveEmploymentStatus()" style="display:none;">
+                            <i class="fa-solid fa-floppy-disk"></i> Update Status
+                        </button>
+                    </div>
+                </div>
+                <p class="edit-note">Staff ID and account role are read-only. Password is not displayed or changed here.</p>
+                <div class="modal-actions">
+                    <button type="button" class="modal-btn cancel" onclick="closeEditModal()">Close</button>
+                    <button type="button" class="modal-btn edit" id="editDetailsBtn" onclick="enableEmployeeEditing()">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit Details
+                    </button>
+                    <button type="button" class="modal-btn cancel" id="cancelEditBtn" onclick="cancelEmployeeEditing()" style="display:none;">Cancel Edit</button>
+                    <button type="submit" class="modal-btn save" id="saveEmployeeBtn" style="display:none;">Save Changes</button>
+                    <button type="button" class="modal-btn danger" id="deleteEmployeeModalBtn"
+                            onclick="deleteCurrentEmployee()">
+                        <i class="fa-solid fa-trash"></i> Delete Employee
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+
+        // ==========================================
+        // LOGIN CHECK
+        // ==========================================
+
+        const loggedInUser = JSON.parse(
+        localStorage.getItem('loggedInUser')
+        );
+
+        if (!loggedInUser) {
+        window.location.href = "index.html";
+        }
+
+
+        // ==========================================
+        // API CONFIGURATION
+        // ==========================================
+
+        const API_ROOT = PH_ORIGIN;
+        const API_BASE = `${API_ROOT}/api/hr`;
+
+        let allEmployees = [];
+
+
+        // ==========================================
+        // LOAD EMPLOYEES FROM DATABASE
+        // ==========================================
+
+        async function loadEmployees() {
+
+        const tbody = document.getElementById(
+        'employee-table-body'
+        );
+
+        try {
+
+        const response = await fetch(
+        `${API_BASE}/employees?include=all`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+
+        throw new Error(
+        data.message || 'Failed to load employees'
+        );
+
+        }
+
+        allEmployees = data.employees || [];
+
+        populateDepartmentFilter();
+        renderTable(allEmployees);
+
+        updateEmployeeCount(allEmployees.length);
+
+        } catch (error) {
+
+        console.error('Error loading employees:', error);
+
+        const message = error && error.message
+        ? error.message
+        : 'Unknown error';
+
+        tbody.innerHTML = `
+        <tr>
+        <td colspan="7" class="table-message error-message">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        ${escapeHTML(message)}
+        </td>
+        </tr>
+        `;
+
+        document.getElementById('employee-count').textContent =
+        'Unable to load employee records';
+
+        }
+
+        }
+
+
+        // ==========================================
+        // ESCAPE HTML
+        // ==========================================
+
+        function escapeHTML(value) {
+
+        return String(value ?? '').replace(
+        /[&<>"']/g,
+        char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+        })[char]
+        );
+
+        }
+
+        function getEmployeePhotoUrl(photo) {
+        if (!photo || photo === 'default.png') return 'https://ui-avatars.com/api/?name=Employee&background=e0e7ff&color=4f46e5&size=128';
+        return `${API_ROOT}/uploads/${encodeURIComponent(photo)}`;
+        }
+
+        function toggleBankAccountVisibility() {
+        const input = document.getElementById('edit-bank-account');
+        const button = document.getElementById('toggleBankAccount');
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        button.innerHTML = showing ? '<i class="fa-regular fa-eye"></i>' : '<i class="fa-regular fa-eye-slash"></i>';
+        button.title = showing ? 'Show bank account' : 'Hide bank account';
+        button.setAttribute('aria-label', button.title);
+        }
+
+        function previewEmployeePhoto(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        event.target.value = '';
+        showAlertModal('Unsupported image', 'Please choose a JPG, PNG or WEBP image.', 'warning');
+        return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+        event.target.value = '';
+        showAlertModal('Image too large', 'Please choose an image smaller than 5MB.', 'warning');
+        return;
+        }
+        document.getElementById('edit-profile-preview').src = URL.createObjectURL(file);
+        document.getElementById('photo-upload-status').textContent = `${file.name} selected. Save Changes to upload.`;
+        }
+
+        function showAlertModal(title, message, type = 'success') {
+        return new Promise(resolve => {
+        const backdrop = document.createElement('div');
+        backdrop.className = 'custom-dialog-backdrop';
+        const iconClass = type === 'warning' ? 'warning' : (type === 'danger' ? 'danger' : '');
+        const icon = type === 'warning' ? 'fa-triangle-exclamation' : (type === 'danger' ? 'fa-trash' : 'fa-circle-check');
+        backdrop.innerHTML = `
+        <div class="custom-dialog" role="dialog" aria-modal="true">
+        <div class="custom-dialog-icon ${iconClass}"><i class="fa-solid ${icon}"></i></div>
+        <h3></h3><p></p>
+        <div class="custom-dialog-actions"><button type="button" class="custom-dialog-btn primary">OK</button></div>
+        </div>`;
+        backdrop.querySelector('h3').textContent = title;
+        backdrop.querySelector('p').textContent = message;
+        const close = () => { backdrop.remove(); resolve(); };
+        backdrop.querySelector('button').addEventListener('click', close);
+        backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
+        document.body.appendChild(backdrop);
+        requestAnimationFrame(() => backdrop.classList.add('show'));
+        });
+        }
+
+        // Compatibility helper used by the Add Employee success / email-warning flow.
+        // It reuses the same PeopleHub custom dialog instead of a browser alert.
+        function showToastModal(title, message, subtitle, detail, type = 'success') {
+        const fullMessage = [message, subtitle, detail]
+        .filter(value => value !== undefined && value !== null && String(value).trim() !== '')
+        .join('\n\n');
+        return showAlertModal(title, fullMessage, type);
+        }
+
+        function showConfirmModal(title, message, confirmText = 'Confirm', danger = false) {
+        return new Promise(resolve => {
+        const backdrop = document.createElement('div');
+        backdrop.className = 'custom-dialog-backdrop';
+        backdrop.innerHTML = `
+        <div class="custom-dialog" role="dialog" aria-modal="true">
+        <div class="custom-dialog-icon ${danger ? 'danger' : 'warning'}"><i class="fa-solid ${danger ? 'fa-trash' : 'fa-circle-question'}"></i></div>
+        <h3></h3><p></p>
+        <div class="custom-dialog-actions">
+        <button type="button" class="custom-dialog-btn secondary" data-choice="no">Cancel</button>
+        <button type="button" class="custom-dialog-btn ${danger ? 'danger' : 'primary'}" data-choice="yes"></button>
+        </div>
+        </div>`;
+        backdrop.querySelector('h3').textContent = title;
+        backdrop.querySelector('p').textContent = message;
+        backdrop.querySelector('[data-choice="yes"]').textContent = confirmText;
+        const finish = value => { backdrop.remove(); resolve(value); };
+        backdrop.querySelector('[data-choice="yes"]').addEventListener('click', () => finish(true));
+        backdrop.querySelector('[data-choice="no"]').addEventListener('click', () => finish(false));
+        backdrop.addEventListener('click', e => { if (e.target === backdrop) finish(false); });
+        document.body.appendChild(backdrop);
+        requestAnimationFrame(() => backdrop.classList.add('show'));
+        });
+        }
+
+
+        // ==========================================
+        // FORMAT DATE
+        // ==========================================
+
+        function formatDate(dateValue) {
+
+        if (!dateValue) {
+        return '-';
+        }
+
+        const date = new Date(dateValue);
+
+        if (isNaN(date.getTime())) {
+        return '-';
+        }
+
+        return date.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+        });
+
+        }
+
+
+        // ==========================================
+        // UPDATE EMPLOYEE COUNT
+        // ==========================================
+
+        function updateEmployeeCount(count) {
+
+        document.getElementById(
+        'employee-count'
+        ).textContent = `Showing ${count} employee(s)`;
+
+        }
+
+
+        // ==========================================
+        // RENDER EMPLOYEE TABLE
+        // ==========================================
+
+        const ROLE_LABELS = { employee: 'Employee', executive: 'Executive', director: 'Director', hr: 'HR' };
+
+        function renderTable(employees) {
+
+        const tbody = document.getElementById(
+        'employee-table-body'
+        );
+
+        tbody.innerHTML = '';
+
+        if (!employees || employees.length === 0) {
+
+        tbody.innerHTML = `
+        <tr>
+        <td colspan="7" class="table-message">
+        No employees found.
+        </td>
+        </tr>
+        `;
+
+        return;
+        }
+
+
+        employees.forEach(emp => {
+
+        const name = emp.name || 'Unknown Employee';
+
+        // Generate initials
+        const initials = name
+        .split(' ')
+        .filter(word => word.length > 0)
+        .map(word => word[0])
+        .join('')
+        .substring(0, 2)
+        .toUpperCase();
+
+
+        // Default avatar
+        let avatarHTML = `
+        <div class="emp-avatar">
+        ${escapeHTML(initials)}
+        </div>
+        `;
+
+
+        // Profile photo
+        if (
+        emp.profile_photo &&
+        emp.profile_photo !== 'default.png'
+        ) {
+
+        const photoURL =
+        `${API_ROOT}/uploads/${encodeURIComponent(emp.profile_photo)}`;
+
+        avatarHTML = `
+        <div class="emp-avatar"
+        style="
+        background-image: url('${photoURL}');
+        background-size: cover;
+        background-position: center;
+        color: transparent;
+        ">
+        </div>
+        `;
+
+        }
+
+
+        // Employee status from database
+        const status = emp.employee_status || 'Active';
+
+        let statusClass = 'status-active';
+
+        if (status === 'On Leave') {
+        statusClass = 'status-on-leave';
+        } else if (status === 'Resigned') {
+        statusClass = 'status-resigned';
+        }
+
+
+        // Create row
+        const row = document.createElement('tr');
+
+        row.innerHTML = `
+
+        <td>
+        <div class="emp-info">
+
+        ${avatarHTML}
+
+        <div>
+        <div class="emp-name">
+        ${escapeHTML(name)}
+        </div>
+
+        <div class="emp-role">
+        ${escapeHTML(emp.position || 'Employee')}
+        </div>
+        </div>
+
+        </div>
+        </td>
+
+
+        <td>
+        ${escapeHTML(emp.staff_id)}
+        </td>
+
+
+        <td>
+        ${escapeHTML(emp.department || 'General')}
+        </td>
+
+
+        <td>
+        <span class="role-pill role-${escapeHTML(emp.role || 'employee')}">${escapeHTML(ROLE_LABELS[emp.role] || emp.role || 'Employee')}</span>
+        </td>
+
+
+        <td>
+        <span class="status-badge ${statusClass}">
+        ${escapeHTML(status)}
+        </span>
+        </td>
+
+
+        <td>
+        ${escapeHTML(formatDate(emp.join_date || emp.created_at))}
+        </td>
+
+        <td class="action-cell">
+        <button type="button" class="edit-btn"
+        onclick="openEmployeeDetails('${encodeURIComponent(emp.staff_id)}')">
+        <i class="fa-regular fa-eye"></i> View Details
+        </button>
+        </td>
+
+        `;
+
+        tbody.appendChild(row);
+
+        });
+
+        }
+
+
+        // ==========================================
+        // SEARCH EMPLOYEES
+        // ==========================================
+
+        function populateDepartmentFilter() {
+        const select = document.getElementById('department-filter');
+        const currentValue = select.value;
+        const departments = [...new Set(
+        allEmployees.map(emp => String(emp.department || 'General').trim())
+        )].sort((a, b) => a.localeCompare(b));
+
+        select.innerHTML = '<option value="all">All Departments</option>' +
+        departments.map(dept =>
+        `<option value="${escapeHTML(dept)}">${escapeHTML(dept)}</option>`
+        ).join('');
+
+        if (departments.includes(currentValue)) select.value = currentValue;
+        }
+
+        function filterTable() {
+        const query = document.getElementById('search-input').value.toLowerCase().trim();
+        const department = document.getElementById('department-filter').value;
+        const status = document.getElementById('status-filter').value;
+        const roleSel = document.getElementById('role-filter').value;
+
+        const filtered = allEmployees.filter(emp => {
+        const matchesRole = roleSel === 'all' || String(emp.role || 'employee') === roleSel;
+        const matchesSearch = [emp.name, emp.staff_id, emp.department, emp.position, emp.role]
+        .some(value => String(value || '').toLowerCase().includes(query));
+        const matchesDepartment = department === 'all' ||
+        String(emp.department || 'General').trim() === department;
+        const matchesStatus = status === 'all' ||
+        String(emp.employee_status || 'Active') === status;
+
+        return matchesRole && matchesSearch && matchesDepartment && matchesStatus;
+        });
+
+        renderTable(filtered);
+        updateEmployeeCount(filtered.length);
+        }
+
+        let currentEmployeeDetails = null;
+        let employeeEditMode = false;
+
+        function setEmployeeFormDisabled(disabled) {
+        [
+        'edit-name', 'edit-email', 'edit-department', 'edit-position',
+        'edit-phone', 'edit-address', 'edit-bank-account', 'edit-bank-name',
+        'edit-gender', 'edit-ic-number', 'edit-date-of-birth', 'edit-nationality',
+        'edit-join-date', 'edit-employment-type', 'edit-emergency-name',
+        'edit-emergency-phone', 'edit-emergency-relationship',
+        'edit-update-status', 'edit-profile-file'
+        ].forEach(id => {
+        document.getElementById(id).disabled = disabled;
+        });
+        }
+
+        function fillEmployeeDetails(employee) {
+        document.getElementById('edit-staff-id').value = employee.staff_id || '';
+        document.getElementById('edit-name').value = employee.name || '';
+        document.getElementById('edit-email').value = employee.email || '';
+        document.getElementById('edit-gender').value = employee.gender || '';
+        document.getElementById('edit-ic-number').value = employee.ic_number || '';
+        document.getElementById('edit-date-of-birth').value = employee.date_of_birth ? String(employee.date_of_birth).slice(0, 10) : '';
+        document.getElementById('edit-nationality').value = employee.nationality || '';
+        document.getElementById('edit-join-date').value = employee.join_date ? String(employee.join_date).slice(0, 10) : '';
+        (function () {
+            const sel = document.getElementById('edit-employment-type'), v = employee.employment_type || '';
+            if (v && ![...sel.options].some(o => o.value === v)) sel.add(new Option(v, v));
+            sel.value = v;
+        })();
+        document.getElementById('edit-bank-name').value = employee.bank_name || '';
+        document.getElementById('edit-emergency-name').value = employee.emergency_contact_name || '';
+        document.getElementById('edit-emergency-phone').value = employee.emergency_contact_phone || '';
+        document.getElementById('edit-emergency-relationship').value = employee.emergency_contact_relationship || '';
+        document.getElementById('edit-department').value = employee.department || '';
+        document.getElementById('edit-position').value = employee.position || '';
+        document.getElementById('edit-phone').value = employee.phone || '';
+        document.getElementById('edit-address').value = employee.address || '';
+        document.getElementById('edit-bank-account').value = employee.bank_account || '';
+        document.getElementById('edit-update-status').value = employee.update_status || 'Approved';
+        document.getElementById('edit-role').value = employee.role || '';
+        document.getElementById('edit-created-at').value = formatDate(employee.created_at);
+        const photoName = employee.profile_photo || 'default.png';
+        document.getElementById('edit-profile-preview').src = getEmployeePhotoUrl(photoName);
+        document.getElementById('edit-profile-file').value = '';
+        document.getElementById('photo-upload-status').textContent = photoName === 'default.png' ? 'Default profile photo' : 'Current profile photo';
+        document.getElementById('edit-bank-account').type = 'password';
+        document.getElementById('toggleBankAccount').innerHTML = '<i class="fa-regular fa-eye"></i>';
+        document.getElementById('toggleBankAccount').title = 'Show bank account';
+        document.getElementById('edit-employment-status').value =
+        String(employee.employment_status || (employee.employee_status === 'Resigned' ? 'Resigned' : 'Active'));
+        document.getElementById('edit-employment-status').disabled = true;
+        document.getElementById('enableEmploymentStatusBtn').style.display = '';
+        document.getElementById('updateEmploymentStatusBtn').style.display = 'none';
+        document.getElementById('employeeModalSubtitle').textContent =
+        `${employee.name || 'Employee'} · ${employee.staff_id || ''}`;
+        }
+
+        async function openEmployeeDetails(encodedStaffId) {
+        const staffId = decodeURIComponent(encodedStaffId);
+        const overlay = document.getElementById('editEmployeeOverlay');
+        document.getElementById('editEmployeeTitle').textContent = 'Employee Details';
+        overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        setEmployeeFormDisabled(true);
+        employeeEditMode = false;
+        document.getElementById('editDetailsBtn').style.display = '';
+        document.getElementById('cancelEditBtn').style.display = 'none';
+        document.getElementById('saveEmployeeBtn').style.display = 'none';
+
+        try {
+        const response = await fetch(`${API_BASE}/employees/${encodeURIComponent(staffId)}`);
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.employee) {
+        throw new Error(data.message || 'Unable to load employee details.');
+        }
+        currentEmployeeDetails = data.employee;
+        fillEmployeeDetails(currentEmployeeDetails);
+        } catch (error) {
+        console.error('Load employee details error:', error);
+        closeEditModal();
+        showAlertModal('Something went wrong', error.message || 'Please try again.', 'warning');
+        }
+        }
+
+        function enableEmployeeEditing() {
+        if (!currentEmployeeDetails) return;
+        employeeEditMode = true;
+        document.getElementById('editEmployeeTitle').textContent = 'Edit Employee Details';
+        setEmployeeFormDisabled(false);
+        document.getElementById('editDetailsBtn').style.display = 'none';
+        document.getElementById('cancelEditBtn').style.display = '';
+        document.getElementById('saveEmployeeBtn').style.display = '';
+        }
+
+        function cancelEmployeeEditing() {
+        if (!currentEmployeeDetails) return;
+        fillEmployeeDetails(currentEmployeeDetails);
+        employeeEditMode = false;
+        document.getElementById('editEmployeeTitle').textContent = 'Employee Details';
+        setEmployeeFormDisabled(true);
+        document.getElementById('editDetailsBtn').style.display = '';
+        document.getElementById('cancelEditBtn').style.display = 'none';
+        document.getElementById('saveEmployeeBtn').style.display = 'none';
+        }
+
+        function closeEditModal(event) {
+        if (event && event.target !== document.getElementById('editEmployeeOverlay')) return;
+        document.getElementById('editEmployeeOverlay').classList.remove('open');
+        document.body.style.overflow = '';
+        currentEmployeeDetails = null;
+        employeeEditMode = false;
+        }
+
+        async function saveEmployee(event) {
+        event.preventDefault();
+        if (!employeeEditMode) return;
+
+        const staffId = document.getElementById('edit-staff-id').value;
+        const button = document.getElementById('saveEmployeeBtn');
+        const payload = {
+        name: document.getElementById('edit-name').value.trim(),
+        email: document.getElementById('edit-email').value.trim(),
+        gender: document.getElementById('edit-gender').value,
+        ic_number: document.getElementById('edit-ic-number').value.trim(),
+        date_of_birth: document.getElementById('edit-date-of-birth').value || null,
+        nationality: document.getElementById('edit-nationality').value.trim(),
+        join_date: document.getElementById('edit-join-date').value || null,
+        employment_type: document.getElementById('edit-employment-type').value,
+        bank_name: document.getElementById('edit-bank-name').value.trim(),
+        emergency_contact_name: document.getElementById('edit-emergency-name').value.trim(),
+        emergency_contact_phone: document.getElementById('edit-emergency-phone').value.trim(),
+        emergency_contact_relationship: document.getElementById('edit-emergency-relationship').value.trim(),
+        department: document.getElementById('edit-department').value.trim(),
+        position: document.getElementById('edit-position').value.trim(),
+        phone: document.getElementById('edit-phone').value.trim(),
+        address: document.getElementById('edit-address').value.trim(),
+        bank_account: document.getElementById('edit-bank-account').value.trim(),
+        update_status: document.getElementById('edit-update-status').value
+        };
+
+        if (!payload.name || !payload.email) {
+        showAlertModal('Missing information', 'Employee name and email are required.', 'warning');
+        return;
+        }
+
+        button.disabled = true;
+        button.textContent = 'Saving...';
+
+        try {
+        const response = await fetch(`${API_BASE}/employees/${encodeURIComponent(staffId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to update employee.');
+        }
+
+        const photoFile = document.getElementById('edit-profile-file').files[0];
+        if (photoFile) {
+        const photoForm = new FormData();
+        photoForm.append('avatar', photoFile);
+        const photoResponse = await fetch(`${API_ROOT}/api/upload-avatar/${encodeURIComponent(staffId)}`, {
+        method: 'POST',
+        body: photoForm
+        });
+        const photoResult = await photoResponse.json();
+        if (!photoResponse.ok) throw new Error(photoResult.error || 'Employee details saved, but the profile photo upload failed.');
+        }
+
+        await loadEmployees();
+        const refreshed = await fetch(`${API_BASE}/employees/${encodeURIComponent(staffId)}`);
+        const refreshedData = await refreshed.json();
+        if (refreshed.ok && refreshedData.success) {
+        currentEmployeeDetails = refreshedData.employee;
+        fillEmployeeDetails(currentEmployeeDetails);
+        }
+        cancelEmployeeEditing();
+        showAlertModal('Updated successfully', 'Employee details have been updated.', 'success');
+        } catch (error) {
+        console.error('Update employee error:', error);
+        showAlertModal('Something went wrong', error.message || 'Please try again.', 'warning');
+        } finally {
+        button.disabled = false;
+        button.innerHTML = 'Save Changes';
+        }
+        }
+
+
+
+
+
+        // ==========================================
+        // UPDATE EMPLOYMENT STATUS INSIDE VIEW MODAL
+        // ==========================================
+
+        function enableEmploymentStatusEditing() {
+        document.getElementById('edit-employment-status').disabled = false;
+        document.getElementById('enableEmploymentStatusBtn').style.display = 'none';
+        document.getElementById('updateEmploymentStatusBtn').style.display = '';
+        }
+
+        async function saveEmploymentStatus() {
+        if (!currentEmployeeDetails) return;
+
+        const staffId = currentEmployeeDetails.staff_id;
+        const newStatus = document.getElementById('edit-employment-status').value;
+        const employeeName = currentEmployeeDetails.name || staffId;
+
+        const confirmed = await showConfirmModal(
+        newStatus === 'Resigned' ? 'Mark employee as Resigned?' : 'Restore employee?',
+        newStatus === 'Resigned'
+        ? `Mark ${employeeName} as Resigned?
+
+        Their HR history will be retained.`
+        : `Restore ${employeeName} to Active status?`,
+        newStatus === 'Resigned' ? 'Mark as Resigned' : 'Restore',
+        newStatus === 'Resigned'
+        );
+        if (!confirmed) return;
+
+        const button = document.getElementById('updateEmploymentStatusBtn');
+        button.disabled = true;
+        button.textContent = 'Updating...';
+
+        try {
+        const response = await fetch(
+        `${API_BASE}/employees/${encodeURIComponent(staffId)}/employment-status`,
+        {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ employment_status: newStatus })
+        }
+        );
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to update employment status.');
+        }
+
+        await loadEmployees();
+        const refreshed = await fetch(`${API_BASE}/employees/${encodeURIComponent(staffId)}`);
+        const refreshedData = await refreshed.json();
+        if (refreshed.ok && refreshedData.success && refreshedData.employee) {
+        currentEmployeeDetails = refreshedData.employee;
+        fillEmployeeDetails(currentEmployeeDetails);
+        } else {
+        document.getElementById('edit-employment-status').disabled = true;
+        document.getElementById('enableEmploymentStatusBtn').style.display = '';
+        document.getElementById('updateEmploymentStatusBtn').style.display = 'none';
+        }
+
+        showAlertModal(
+        newStatus === 'Resigned' ? 'Employee archived' : 'Employee restored',
+        newStatus === 'Resigned'
+        ? 'Employee marked as Resigned. HR history has been retained.'
+        : 'Employee status has been changed to Active.',
+        'success'
+        );
+        } catch (error) {
+        console.error('Update employment status error:', error);
+        showAlertModal('Something went wrong', error.message || 'Please try again.', 'warning');
+        } finally {
+        button.disabled = false;
+        button.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Update Status';
+        }
+        }
+
+        async function deleteCurrentEmployee() {
+        if (!currentEmployeeDetails) return;
+        const staffId = currentEmployeeDetails.staff_id;
+        const employeeName = currentEmployeeDetails.name || staffId;
+
+        const confirmed = await showConfirmModal(
+        'Permanently delete employee?',
+        `Permanently delete ${employeeName} (${staffId})?
+
+        For resignation, choose Resigned instead. Permanent deletion may be blocked if HR records are linked. Continue?`,
+        'Delete Employee',
+        true
+        );
+        if (!confirmed) return;
+
+        try {
+        const response = await fetch(
+        `${API_BASE}/employees/${encodeURIComponent(staffId)}`,
+        { method: 'DELETE' }
+        );
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to delete employee.');
+        }
+        closeEditModal();
+        await loadEmployees();
+        showAlertModal('Employee deleted', 'The employee record has been deleted successfully.', 'success');
+        } catch (error) {
+        console.error('Delete employee error:', error);
+        showAlertModal('Something went wrong', error.message || 'Please try again.', 'warning');
+        }
+        }
+
+
+        // ==========================================
+        // ADD EMPLOYEE
+        // ==========================================
+
+        function openAddEmployeeModal() {
+        document.getElementById('addEmployeeForm').reset();
+        document.getElementById('addEmployeeOverlay').classList.add('open');
+        document.body.style.overflow = 'hidden';
+        }
+
+        function closeAddEmployeeModal(event) {
+        if (event && event.target !== document.getElementById('addEmployeeOverlay')) return;
+        document.getElementById('addEmployeeOverlay').classList.remove('open');
+        document.body.style.overflow = '';
+        }
+
+        async function submitAddEmployee(event) {
+        event.preventDefault();
+
+        const button = document.getElementById('createEmployeeBtn');
+        const payload = {
+        staff_id: document.getElementById('add-staff-id').value.trim(),
+        name: document.getElementById('add-name').value.trim(),
+        email: document.getElementById('add-email').value.trim(),
+        gender: document.getElementById('add-gender').value,
+        ic_number: document.getElementById('add-ic-number').value.trim(),
+        date_of_birth: document.getElementById('add-date-of-birth').value || null,
+        nationality: document.getElementById('add-nationality').value.trim(),
+        join_date: document.getElementById('add-join-date').value,
+        employment_type: document.getElementById('add-employment-type').value,
+        department: document.getElementById('add-department').value.trim(),
+        position: document.getElementById('add-position').value.trim(),
+        phone: document.getElementById('add-phone').value.trim(),
+        bank_account: document.getElementById('add-bank-account').value.trim(),
+        bank_name: document.getElementById('add-bank-name').value.trim(),
+        emergency_contact_name: document.getElementById('add-emergency-name').value.trim(),
+        emergency_contact_phone: document.getElementById('add-emergency-phone').value.trim(),
+        emergency_contact_relationship: document.getElementById('add-emergency-relationship').value.trim(),
+        address: document.getElementById('add-address').value.trim()
+        };
+
+        if (!payload.staff_id || !payload.name || !payload.email || !payload.join_date) {
+        showAlertModal('Missing information', 'Staff ID, employee name, email and Join Date are required.', 'warning');
+        return;
+        }
+
+        button.disabled = true;
+        button.textContent = 'Creating...';
+
+        try {
+        const response = await fetch(`${API_BASE}/employees`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+        });
+
+        const raw = await response.text();
+        let result;
+
+        try {
+        result = JSON.parse(raw);
+        } catch {
+        throw new Error('The server did not return JSON. Check that the Add Employee API is installed in server.js and restart Node.js.');
+        }
+
+        if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to create employee.');
+        }
+
+        closeAddEmployeeModal();
+        await loadEmployees();
+
+        if (result.emailSent) {
+        showToastModal(
+        'Employee Created Successfully!',
+        'The employee account has been created successfully.',
+        'Welcome Email Sent',
+        'Temporary login details have been sent to the employee.',
+        'success'
+        );
+        } else {
+        showToastModal(
+        'Employee Account Created',
+        'The employee account was saved, but the welcome email could not be sent.',
+        'Email Not Sent',
+        result.emailWarning || result.message || 'Please check the backend email configuration.',
+        'warning'
+        );
+        }
+
+        } catch (error) {
+        console.error('Add employee error:', error);
+        showAlertModal('Something went wrong', error.message || 'Please try again.', 'warning');
+        } finally {
+        button.disabled = false;
+        button.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Employee';
+        }
+        }
+
+        // ==========================================
+        // LOGOUT
+        // ==========================================
+
+        function logout() {
+
+        localStorage.removeItem('loggedInUser');
+
+        window.location.href = "index.html";
+
+        }
+
+
+        document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+        closeEditModal();
+        closeAddEmployeeModal();
+        }
+        });
+
+        // ==========================================
+        // INITIALIZE PAGE
+        // ==========================================
+
+        document.addEventListener(
+        'DOMContentLoaded',
+        loadEmployees
+        );
+
+    </script>
+
+</body>
+</html>

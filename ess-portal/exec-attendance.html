@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Team Attendance - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="executive" data-active="exec-attendance.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Team Attendance</h1><p id="sub">Last 30 days by default.</p></div></div>
+        <div class="toolbar">
+            <label>From <input type="date" id="from"></label>
+            <label>To <input type="date" id="to"></label>
+            <select id="st"><option value="">All status</option><option>Late</option><option>Present</option></select>
+            <input id="q" type="search" placeholder="Search name" style="min-width:180px">
+            <button class="btn" id="go"><i class="fa-solid fa-rotate"></i> Apply</button>
+        </div>
+        <div class="stats" id="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+        <div class="card table-container" style="padding:0;overflow:auto"><table>
+            <thead><tr><th>Date</th><th>Employee</th><th>Clock in</th><th>Clock out</th><th>Hours</th><th>OT</th><th>Status</th></tr></thead>
+            <tbody id="rows"><tr><td colspan="7"><div class="loading-message">Loading…</div></td></tr></tbody></table></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['executive', 'director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const denied = m => `<div class="empty"><i class="fa-solid fa-lock" style="color:#ef4444"></i> ${esc(m)}</div>`;
+
+let recs = [];
+const otHrs = o => { const m = /(\d{1,2}):(\d{2})/.exec(o || ''); return m ? Math.max(0, Math.floor((Number(m[1]) * 60 + Number(m[2]) - 1080) / 60)) : 0; };  // company hours 9-6; OT = full hours after 6pm
+
+function render() {
+    const q = $('q').value.trim().toLowerCase(), st = $('st').value.toLowerCase();
+    const r = recs.filter(x => (!st || String(x.status).toLowerCase() === st) && (!q || String(x.name).toLowerCase().includes(q)));
+    const late = r.filter(x => String(x.status).toLowerCase() === 'late').length;
+    const hrs = r.filter(x => x.total_hours != null).map(x => Number(x.total_hours));
+    const card = (l, v) => `<div class="stat"><small>${l}</small><strong>${v}</strong></div>`;
+    $('stats').innerHTML = card('Records', r.length) + card('Late rate', r.length ? Math.round(late / r.length * 1000) / 10 + '%' : '-') +
+        card('Avg hours / day', hrs.length ? (hrs.reduce((a, b) => a + b, 0) / hrs.length).toFixed(1) : '-');
+    $('rows').innerHTML = r.length ? r.map(x => `<tr><td>${esc(PHX.fmtDate(x.work_date))}</td><td><b>${esc(x.name)}</b></td>
+        <td>${esc(x.clock_in || '-')}</td><td>${esc(x.clock_out || '-')}</td><td>${x.total_hours != null ? Number(x.total_hours).toFixed(2) : '-'}</td><td>${otHrs(x.clock_out) ? otHrs(x.clock_out) + 'h' : '-'}</td><td>${PHX.statusPill(x.status)}</td></tr>`).join('')
+        : '<tr><td colspan="7"><div class="empty">No attendance records.</div></td></tr>';
+}
+async function load() {
+    const p = new URLSearchParams(); if ($('from').value) p.set('from', $('from').value); if ($('to').value) p.set('to', $('to').value);
+    try { recs = (await PHX.api('/api/exec/attendance?' + p)).records; render(); }
+    catch (e) { $('rows').innerHTML = `<tr><td colspan="7">${e.status === 403 ? denied(e.message) : `<div class="empty">${esc(e.message)}</div>`}</td></tr>`; }
+}
+$('go').onclick = load; $('q').oninput = render; $('st').onchange = render;
+load();
+
+}
+</script>
+</body>
+</html>

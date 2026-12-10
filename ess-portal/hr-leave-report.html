@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Leave Report - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入 Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        
+
+        /* 顶部 5 个卡片 */
+        .stats-grid-5 {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .stat-info h3 {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .stat-info .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        /* 筛选区 */
+        .filter-box {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: minmax(200px,1.7fr) repeat(5, minmax(120px,1fr));
+            gap: 14px;
+            align-items: end;
+            margin-bottom: 0;
+        }
+
+            .filter-row:last-child {
+                margin-bottom: 0;
+            }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+            margin: 0;
+        }
+        .filter-group .filter-label { margin: 0; line-height: 1.2; }
+        .filter-group .input-wrapper { flex: 0 0 auto; min-width: 0; height: 40px; }
+        .filter-group .filter-select { height: 40px; }
+        .filter-group .input-wrapper input { height: 40px; }
+        .balance-table thead th { vertical-align: middle; }
+        .balance-table .group-heading th, .balance-table thead tr:nth-child(2) th { text-align: center !important; }
+        .balance-table .group-heading th:nth-child(3) { text-align: left !important; }
+
+            .filter-group.search-group {
+                flex: 1.5;
+            }
+
+            .filter-group.date-group {
+                flex: 1;
+            }
+
+        .filter-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+            .input-wrapper i {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #94a3b8;
+                font-size: 14px;
+            }
+
+            .input-wrapper input {
+                width: 100%;
+                padding: 10px 10px 10px 35px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                font-size: 13px;
+                outline: none;
+                background: #f8fafc;
+            }
+
+                .input-wrapper input:focus {
+                    border-color: #4f46e5;
+                    background: white;
+                }
+
+        .filter-select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+            background: #f8fafc;
+            cursor: pointer;
+        }
+
+            .filter-select:focus {
+                border-color: #4f46e5;
+                background: white;
+            }
+
+        /* Tab 切换栏 */
+        /* 药丸形状的 Tab 切换栏 */
+        .tabs {
+            display: inline-flex;
+            background-color: #f1f5f9;
+            padding: 5px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border: none;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #64748b;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+            .tab:hover {
+                color: #0f172a;
+            }
+
+            .tab.active {
+                background-color: white;
+                color: #0f172a;
+                font-weight: 600;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            }
+
+        /* 表格 */
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        th {
+            padding: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        td {
+            padding: 15px;
+            font-size: 13px;
+            color: #1e293b;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        /* 状态标签 */
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+
+        .status-approved {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .export-btn {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+            .export-btn:hover {
+                background: #4338ca;
+            }
+
+        /* 图表网格 */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            padding: 25px;
+        }
+
+            .chart-card h3 {
+                font-size: 15px;
+                color: #0f172a;
+                margin-bottom: 20px;
+            }
+
+        
+
+        
+
+        
+
+        
+
+        @media(max-width:768px) {
+            
+
+            
+        }
+
+        /* Leave category colours */
+        .balance-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .balance-table {
+            min-width: 1180px;
+        }
+
+        .other-leave-table {
+            min-width: 950px;
+        }
+
+        .balance-table th, .balance-table td {
+            text-align: center;
+        }
+
+            .balance-table th:nth-child(3), .balance-table td:nth-child(3) {
+                text-align: left;
+            }
+
+        .balance-table .group-heading th {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .group-annual {
+            background: #dbeafe !important;
+            color: #1d4ed8 !important;
+            border-bottom: 1px solid #bfdbfe !important;
+        }
+
+        .group-medical {
+            background: #dcfce7 !important;
+            color: #15803d !important;
+            border-bottom: 1px solid #bbf7d0 !important;
+        }
+
+        .group-unpaid {
+            background: #fee2e2 !important;
+            color: #b91c1c !important;
+            border-bottom: 1px solid #fecaca !important;
+        }
+
+        .group-other {
+            background: #f3e8ff !important;
+            color: #7e22ce !important;
+            border-bottom: 1px solid #e9d5ff !important;
+        }
+
+        .sub-annual {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
+        }
+
+        .sub-medical {
+            background: #f0fdf4 !important;
+            color: #15803d !important;
+        }
+
+        .sub-unpaid {
+            background: #fef2f2 !important;
+            color: #b91c1c !important;
+        }
+
+        .sub-other {
+            background: #faf5ff !important;
+            color: #7e22ce !important;
+        }
+
+        .low-balance {
+            color: #dc2626 !important;
+            background: #fef2f2;
+            border-radius: 6px;
+            padding: 4px 7px;
+            font-weight: 800;
+        }
+
+        .normal-balance {
+            font-weight: 700;
+        }
+
+
+        .sort-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 5px;
+            padding: 3px 6px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            background: #fff;
+            color: #475569;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.2;
+            cursor: pointer;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+            .sort-btn:hover {
+                background: #eff6ff;
+                border-color: #93c5fd;
+                color: #1d4ed8;
+            }
+
+            .sort-btn.active {
+                background: #dbeafe;
+                border-color: #93c5fd;
+                color: #1d4ed8;
+            }
+
+        /* Standard PeopleHub HR shell: fixed sidebar, fixed header, scrollable page content */
+        
+
+        
+
+        
+
+        
+
+        
+
+        .logout {
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 38px;
+            padding: 8px 16px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #ef4444;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background .2s ease;
+        }
+
+            .logout:hover {
+                background: #fee2e2;
+            }
+
+        
+
+        .system-label {
+            margin-top: 20px !important;
+        }
+
+        @media(max-width:768px) {
+            
+
+            
+
+            
+
+            
+        }
+
+        @media(max-width:560px) {
+            .stats-grid-5 {
+                grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-row {
+                grid-template-columns: repeat(3, minmax(140px,1fr));
+            }
+            .filter-group.search-group { grid-column: 1 / -1; }
+        }
+
+        /* Fix: keep page content below the header and remove the extra left gap */
+        .main-wrapper > 
+
+        @media(max-width:768px) {
+            .main-wrapper > 
+        }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+
+    <!-- STANDARD HR SIDEBAR -->
+    <aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+    <main class="main-wrapper">
+        <header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+        <section class="content-area">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                <div>
+                    <h1 class="page-title">Leave Report</h1>
+                    <p class="page-subtitle" style="margin-bottom: 0;">Leave applications and records for all employees, in one place</p>
+                </div>
+                <span id="export-host"></span>
+            </div>
+
+            <!-- 顶部 5 个统计卡片 -->
+            <div class="stats-grid-5">
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <h3>Applications</h3>
+                        <div class="value" id="stat-apps">0</div>
+                    </div>
+                    <i class="fa-regular fa-calendar" style="color: #3b82f6; font-size: 20px;"></i>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <h3>Pending</h3>
+                        <div class="value" id="stat-pending">0</div>
+                    </div>
+                    <i class="fa-regular fa-clock" style="color: #f59e0b; font-size: 20px;"></i>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <h3>Approved</h3>
+                        <div class="value" id="stat-approved">0</div>
+                    </div>
+                    <i class="fa-regular fa-circle-check" style="color: #22c55e; font-size: 20px;"></i>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <h3>Rejected</h3>
+                        <div class="value" id="stat-rejected">0</div>
+                    </div>
+                    <i class="fa-regular fa-circle-xmark" style="color: #ef4444; font-size: 20px;"></i>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <h3>Approved Days</h3>
+                        <div class="value" id="stat-days">0</div>
+                    </div>
+                    <i class="fa-regular fa-calendar-check" style="color: #0ea5e9; font-size: 20px;"></i>
+                </div>
+            </div>
+
+            <!-- 筛选区 -->
+            <div class="filter-box">
+                <h3 style="font-size: 15px; margin-bottom: 5px; color: #0f172a;">Filters</h3>
+                <p style="font-size: 12px; color: #64748b; margin-bottom: 20px;">Charts, table and export all follow these filters</p>
+
+                <div class="filter-row">
+                    <div class="filter-group search-group">
+                        <label class="filter-label">Search</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="filter-search" placeholder="Name or staff ID" oninput="applyFilters()">
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Department</label>
+                        <select class="filter-select" id="filter-dept" onchange="applyFilters()">
+                            <option value="">All</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Design">Design</option>
+                            <option value="Sales">Sales</option>
+                            <option value="HR">HR</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Leave Type</label>
+                        <select class="filter-select" id="filter-type" onchange="applyFilters()">
+                            <option value="">All</option>
+                            <option value="Annual Leave">Annual Leave</option>
+                            <option value="Earned Leave">Earned Leave (legacy)</option>
+                            <option value="Sick Leave">Medical / Sick Leave</option>
+                            <option value="Medical Leave">Medical Leave</option>
+                            <option value="Unpaid Leave">Unpaid Leave</option>
+                            <option value="Hospitalization Leave">Hospitalization Leave</option>
+                            <option value="Maternity Leave">Maternity Leave</option>
+                            <option value="Paternity Leave">Paternity Leave</option>
+                            <option value="Compassionate Leave">Compassionate Leave</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Status</label>
+                        <select class="filter-select" id="filter-status" onchange="applyFilters()">
+                            <option value="">All</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div class="filter-group date-group">
+                        <label class="filter-label">From</label>
+                        <input type="date" class="filter-select" id="filter-from" onchange="applyFilters()">
+                    </div>
+                    <div class="filter-group date-group">
+                        <label class="filter-label">To</label>
+                        <input type="date" class="filter-select" id="filter-to" onchange="applyFilters()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 切换栏 -->
+            <div class="tabs">
+                <div class="tab" onclick="switchTab(this, 'applications')">Applications & Records</div>
+                <div class="tab active" onclick="switchTab(this, 'patterns')">Leave Insights</div>
+                <div class="tab" onclick="switchTab(this, 'balances')">Balances & OT</div>
+                <div class="tab" onclick="switchTab(this, 'other-leave')">Other Leave</div>
+            </div>
+
+            <!-- Tab 1: Applications (表格) -->
+            <div class="table-container" id="tab-content-applications" style="display: none;">
+                <div style="padding: 15px 20px; border-bottom: 1px solid #e2e8f0; font-size: 14px; font-weight: 600; color: #0f172a;" id="record-count">
+                    0 leave record(s)
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Staff ID</th>
+                            <th>Employee</th>
+                            <th>Department</th>
+                            <th>Type</th>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>Days</th>
+                            <th>Applied</th>
+                            <th>Approver</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-table-body"></tbody>
+                </table>
+            </div>
+
+            <!-- Tab 2: Patterns (图表) -->
+            <div id="tab-content-patterns" style="display: block;">
+                <div class="chart-grid">
+                    <!-- 左侧图表 (给画布固定 300px 高度) -->
+                    <div class="chart-card">
+                        <h3>Approved days by leave type</h3>
+                        <div style="position: relative; height: 300px; width: 100%;">
+                            <canvas id="leaveTypeChart"></canvas>
+                        </div>
+                    </div>
+                    <!-- 右侧图表 (给画布固定 300px 高度) -->
+                    <div class="chart-card">
+                        <h3>Approved days by department</h3>
+                        <div style="position: relative; height: 300px; width: 100%;">
+                            <canvas id="deptChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Balances & OT -->
+            <div id="tab-content-balances" style="display: none;">
+                <div class="table-container">
+                    <div style="padding:20px;border-bottom:1px solid #e2e8f0;">
+                        <h3 style="margin:0;font-size:16px;color:#0f172a;">Leave balance & overtime hours</h3>
+                        <p style="margin:5px 0 0;font-size:13px;color:#64748b;">One row per employee · Current calendar year</p>
+                    </div>
+                    <div class="balance-table-wrap">
+                        <table class="balance-table">
+                            <thead>
+                                <tr class="group-heading">
+                                    <th rowspan="2">No.</th>
+                                    <th rowspan="2">Staff ID</th>
+                                    <th rowspan="2">Employee <button type="button" class="sort-btn" id="balance-sort-name" onclick="sortBalances('name')" title="Sort employee A-Z / Z-A">A-Z ↕</button></th>
+                                    <th rowspan="2">Department <button type="button" class="sort-btn" id="balance-sort-department" onclick="sortBalances('department')" title="Sort department A-Z / Z-A">A-Z ↕</button></th>
+                                    <th colspan="3" class="group-annual">Annual Leave</th>
+                                    <th colspan="3" class="group-medical">Medical Leave</th>
+                                    <th colspan="1" class="group-unpaid">Unpaid Leave</th>
+                                    <th rowspan="2">OT Hours</th>
+                                </tr>
+                                <tr>
+                                    <th class="sub-annual">Entitlement</th>
+                                    <th class="sub-annual">Taken</th>
+                                    <th class="sub-annual">Remaining</th>
+                                    <th class="sub-medical">Entitlement</th>
+                                    <th class="sub-medical">Taken</th>
+                                    <th class="sub-medical">Remaining</th>
+                                    <th class="sub-unpaid">Taken</th>
+
+                                </tr>
+                            </thead>
+                            <tbody id="balance-table-body">
+                                <tr><td colspan="12" style="text-align:center;padding:30px;color:#94a3b8;">Loading employee balances...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: Other Leave -->
+            <div id="tab-content-other-leave" style="display:none;">
+                <div class="table-container">
+                    <div style="padding:20px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+                        <div>
+                            <h3 style="margin:0;font-size:16px;color:#0f172a;">Other Leave Summary</h3>
+                            <p style="margin:5px 0 0;font-size:13px;color:#64748b;">Approved leave taken · Current calendar year</p>
+                        </div>
+                        <label class="other-leave-filter-toggle" for="show-other-leave-only" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#475569;font-weight:600;cursor:pointer;white-space:nowrap;">
+                            <input type="checkbox" id="show-other-leave-only" onchange="applyFilters()" style="width:16px;height:16px;accent-color:#7c3aed;cursor:pointer;">
+                            Show employees with other leave only
+                        </label>
+                    </div>
+                    <div class="balance-table-wrap">
+                        <table class="balance-table other-leave-table">
+                            <thead>
+                                <tr class="group-heading">
+                                    <th>No.</th>
+                                    <th>Staff ID</th>
+                                    <th>Employee <button type="button" class="sort-btn" id="other-sort-name" onclick="sortOtherLeave('name')" title="Sort employee A-Z / Z-A">A-Z ↕</button></th>
+                                    <th>Department <button type="button" class="sort-btn" id="other-sort-department" onclick="sortOtherLeave('department')" title="Sort department A-Z / Z-A">A-Z ↕</button></th>
+                                    <th class="group-other">Hospitalization Leave <button type="button" class="sort-btn" id="other-sort-hospitalization" onclick="sortOtherLeave('hospitalization_taken')" title="Sort by days">↕</button></th>
+                                    <th class="group-other">Maternity Leave <button type="button" class="sort-btn" id="other-sort-maternity" onclick="sortOtherLeave('maternity_taken')" title="Sort by days">↕</button></th>
+                                    <th class="group-other">Paternity Leave <button type="button" class="sort-btn" id="other-sort-paternity" onclick="sortOtherLeave('paternity_taken')" title="Sort by days">↕</button></th>
+                                    <th class="group-other">Compassionate Leave <button type="button" class="sort-btn" id="other-sort-compassionate" onclick="sortOtherLeave('compassionate_taken')" title="Sort by days">↕</button></th>
+                                </tr>
+                            </thead>
+                            <tbody id="other-leave-table-body">
+                                <tr><td colspan="8" style="text-align:center;padding:30px;color:#94a3b8;">Loading other leave records...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                let loggedInUser = null;
+                try { loggedInUser = JSON.parse(localStorage.getItem('loggedInUser') || 'null'); }
+                catch (error) { console.error('Invalid login session:', error); }
+                if (!loggedInUser) window.location.href = 'index.html';
+
+                let allLeaveRecords = [];
+                let allEmployeeBalances = [];
+                let typeChartInstance = null;
+                let deptChartInstance = null;
+                let currentTab = 'patterns';
+                let currentFilteredLeaveRecords = [];
+                let currentFilteredBalances = [];
+                let currentFilteredOtherLeaveBalances = [];
+                let balanceSort = { key: 'name', direction: 'asc' };
+                let otherLeaveSort = { key: 'name', direction: 'asc' };
+
+                function escapeHTML(value) {
+                return String(value ?? '').replace(/[&<>"']/g, c => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+                })[c]);
+                }
+
+                async function fetchJSON(url, label) {
+                const response = await fetch(url);
+                let data;
+                try { data = await response.json(); }
+                catch { throw new Error(`${label}: invalid response from server (HTTP ${response.status}).`); }
+                if (!response.ok) throw new Error(data.details || data.error || `${label}: HTTP ${response.status}.`);
+                return data;
+                }
+
+                function populateDepartmentFilter() {
+                const select = document.getElementById('filter-dept');
+                if (!select) return;
+                const current = select.value;
+                const departments = [...new Set([
+                ...allLeaveRecords.map(item => item.department),
+                ...allEmployeeBalances.map(item => item.department)
+                ].map(value => String(value || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+                select.innerHTML = '<option value="">All</option>' +
+                departments.map(dept => `<option value="${escapeHTML(dept)}">${escapeHTML(dept)}</option>`).join('');
+                if (departments.includes(current)) select.value = current;
+                }
+
+                async function loadLeaveReport() {
+                const reportBody = document.getElementById('report-table-body');
+                const balanceBody = document.getElementById('balance-table-body');
+
+                // Fetch each endpoint separately. A leave-report error must not hide employee balances.
+                try {
+                const reportData = await fetchJSON(PH_ORIGIN + '/api/hr/leave-report', 'Leave report');
+                if (!reportData.success) throw new Error(reportData.error || 'Leave report request failed.');
+                allLeaveRecords = Array.isArray(reportData.leaves) ? reportData.leaves : [];
+                populateDepartmentFilter();
+                applyFilters();
+                } catch (error) {
+                console.error('Leave report API:', error);
+                if (reportBody) reportBody.innerHTML =
+                `<tr><td colspan="11" style="text-align:center;color:#b91c1c;padding:30px;">${escapeHTML(error.message)}</td></tr>`;
+                }
+
+                try {
+                const balanceData = await fetchJSON(PH_ORIGIN + '/api/hr/leave-balances', 'Balances & OT');
+                if (!balanceData.success) throw new Error(balanceData.error || 'Balances API request failed.');
+                allEmployeeBalances = Array.isArray(balanceData.balances) ? balanceData.balances : [];
+                populateDepartmentFilter();
+                applyFilters();
+                } catch (error) {
+                console.error('Balances API:', error);
+                if (balanceBody) balanceBody.innerHTML =
+                `<tr><td colspan="11" style="text-align:center;color:#b91c1c;padding:30px;">${escapeHTML(error.message)}</td></tr>`;
+                }
+                }
+
+                function sortRows(rows, state) {
+                const direction = state.direction === 'asc' ? 1 : -1;
+                return [...rows].sort((a, b) => {
+                if (state.key === 'name' || state.key === 'department') {
+                return String(a[state.key] || '').localeCompare(String(b[state.key] || ''), undefined, { sensitivity: 'base' }) * direction;
+                }
+                return (Number(a[state.key] || 0) - Number(b[state.key] || 0)) * direction;
+                });
+                }
+
+                function updateSortButton(id, isActive, direction, type = 'value') {
+                const button = document.getElementById(id);
+                if (!button) return;
+                button.classList.toggle('active', isActive);
+                if (type === 'name') {
+                button.textContent = isActive ? (direction === 'asc' ? 'A-Z ↑' : 'Z-A ↓') : 'A-Z ↕';
+                } else {
+                button.textContent = isActive ? (direction === 'asc' ? 'Low ↑' : 'High ↓') : '↕';
+                }
+                }
+
+                function sortBalances(key) {
+                balanceSort = balanceSort.key === key
+                ? { key, direction: balanceSort.direction === 'asc' ? 'desc' : 'asc' }
+                : { key, direction: 'asc' };
+                renderBalanceTable(currentFilteredBalances);
+                }
+
+                function sortOtherLeave(key) {
+                otherLeaveSort = otherLeaveSort.key === key
+                ? { key, direction: otherLeaveSort.direction === 'asc' ? 'desc' : 'asc' }
+                : { key, direction: 'asc' };
+                renderOtherLeaveTable(currentFilteredBalances);
+                }
+
+                function renderBalanceTable(balances) {
+                const tbody = document.getElementById('balance-table-body');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+
+                if (!balances.length) {
+                tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:30px;color:#64748b;">No employee balances found for the selected filters.</td></tr>';
+                return;
+                }
+
+                const number = value => Number(value || 0);
+                const remainingCell = value => {
+                const n = number(value);
+                return `<strong class="${n < 2 ? 'low-balance' : 'normal-balance'}">${n} days</strong>`;
+                };
+
+                const sortedBalances = sortRows(balances, balanceSort);
+                updateSortButton('balance-sort-name', balanceSort.key === 'name', balanceSort.direction, 'name');
+                updateSortButton('balance-sort-department', balanceSort.key === 'department', balanceSort.direction, 'name');
+                sortedBalances.forEach((item, index) => {
+                const annualEntitlement = number(item.annual_entitlement);
+                const annualTaken = number(item.annual_taken);
+                const annualRemaining = number(item.annual_remaining ?? Math.max(0, annualEntitlement - annualTaken));
+                const medicalEntitlement = number(item.medical_entitlement ?? item.sick_entitlement ?? 14);
+                const medicalTaken = number(item.medical_taken ?? item.sick_taken);
+                const medicalRemaining = number(item.medical_remaining ?? item.sick_remaining ?? Math.max(0, medicalEntitlement - medicalTaken));
+
+                tbody.insertAdjacentHTML('beforeend', `
+                <tr>
+                <td>${index + 1}</td>
+                <td><strong>${escapeHTML(item.staff_id)}</strong></td>
+                <td><strong style="color:#0f172a;">${escapeHTML(item.name)}</strong></td>
+                <td>${escapeHTML(item.department || 'General')}</td>
+                <td class="annual-cell">${annualEntitlement} days</td>
+                <td class="annual-cell">${annualTaken} days</td>
+                <td class="annual-cell">${remainingCell(annualRemaining)}</td>
+                <td class="medical-cell">${medicalEntitlement} days</td>
+                <td class="medical-cell">${medicalTaken} days</td>
+                <td class="medical-cell">${remainingCell(medicalRemaining)}</td>
+                <td class="unpaid-cell">${number(item.unpaid_taken)} days</td>
+                <td><strong>${number(item.ot_hours).toFixed(1)} h</strong></td>
+                </tr>
+                `);
+                });
+                }
+
+                function renderOtherLeaveTable(balances) {
+                const tbody = document.getElementById('other-leave-table-body');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+
+                if (!balances.length) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:#64748b;">No other leave records found for the selected filters.</td></tr>';
+                return;
+                }
+
+                const number = value => Number(value || 0);
+                const sortedBalances = sortRows(balances, otherLeaveSort);
+                updateSortButton('other-sort-name', otherLeaveSort.key === 'name', otherLeaveSort.direction, 'name');
+                updateSortButton('other-sort-department', otherLeaveSort.key === 'department', otherLeaveSort.direction, 'name');
+                updateSortButton('other-sort-hospitalization', otherLeaveSort.key === 'hospitalization_taken', otherLeaveSort.direction);
+                updateSortButton('other-sort-maternity', otherLeaveSort.key === 'maternity_taken', otherLeaveSort.direction);
+                updateSortButton('other-sort-paternity', otherLeaveSort.key === 'paternity_taken', otherLeaveSort.direction);
+                updateSortButton('other-sort-compassionate', otherLeaveSort.key === 'compassionate_taken', otherLeaveSort.direction);
+                sortedBalances.forEach((item, index) => {
+                tbody.insertAdjacentHTML('beforeend', `
+                <tr>
+                <td>${index + 1}</td>
+                <td><strong>${escapeHTML(item.staff_id)}</strong></td>
+                <td><strong style="color:#0f172a;">${escapeHTML(item.name)}</strong></td>
+                <td>${escapeHTML(item.department || 'General')}</td>
+                <td class="other-cell">${number(item.hospitalization_taken)} days</td>
+                <td class="other-cell">${number(item.maternity_taken)} days</td>
+                <td class="other-cell">${number(item.paternity_taken)} days</td>
+                <td class="other-cell">${number(item.compassionate_taken)} days</td>
+                </tr>
+                `);
+                });
+                }
+
+                document.addEventListener('DOMContentLoaded', loadLeaveReport);
+
+                function updateStats(data) {
+                let pending = 0, approved = 0, rejected = 0, approvedDays = 0;
+                data.forEach(item => {
+                const status = String(item.status || '').toLowerCase();
+                if (status === 'pending') pending++;
+                if (status === 'approved') { approved++; approvedDays += Number(item.days || 0); }
+                if (status === 'rejected') rejected++;
+                });
+                document.getElementById('stat-apps').innerText = data.length;
+                document.getElementById('stat-pending').innerText = pending;
+                document.getElementById('stat-approved').innerText = approved;
+                document.getElementById('stat-rejected').innerText = rejected;
+                document.getElementById('stat-days').innerText = approvedDays;
+                }
+
+                function renderTable(records) {
+                const tbody = document.getElementById('report-table-body');
+                tbody.innerHTML = '';
+                document.getElementById('record-count').innerText = `${records.length} leave record(s)`;
+                if (!records.length) {
+                tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#94a3b8;padding:30px;">No leave applications found.</td></tr>';
+                return;
+                }
+                records.forEach(leave => {
+                const status = String(leave.status || 'Pending');
+                const statusClass = status.toLowerCase() === 'approved' ? 'status-approved' :
+                status.toLowerCase() === 'rejected' ? 'status-rejected' : 'status-pending';
+                const applied = leave.created_at ? new Date(leave.created_at).toLocaleDateString('en-GB') : '-';
+                tbody.insertAdjacentHTML('beforeend', `
+                <tr>
+                <td>${escapeHTML(leave.staff_id)}</td>
+                <td><strong>${escapeHTML(leave.name)}</strong></td>
+                <td>${escapeHTML(leave.department || 'General')}</td>
+                <td>${escapeHTML(leave.leave_type)}</td>
+                <td>${escapeHTML(String(leave.start_date || '').split('T')[0])}</td>
+                <td>${escapeHTML(String(leave.end_date || '').split('T')[0])}</td>
+                <td>${Number(leave.days || 0)}</td>
+                <td>${escapeHTML(applied)}</td>
+                <td>${escapeHTML(status.toLowerCase() === 'pending' ? '-' : (leave.approved_by || 'HR'))}</td>
+                <td>${escapeHTML(leave.reason || '')}</td>
+                <td><span class="status-badge ${statusClass}">${escapeHTML(status)}</span></td>
+                </tr>`);
+                });
+                }
+
+                function renderCharts(data) {
+                if (typeof Chart === 'undefined') return;
+                const approved = data.filter(item => String(item.status || '').toLowerCase() === 'approved');
+                const byType = {}, byDept = {};
+                approved.forEach(item => {
+                byType[item.leave_type] = (byType[item.leave_type] || 0) + Number(item.days || 0);
+                const dept = item.department || 'General';
+                byDept[dept] = (byDept[dept] || 0) + Number(item.days || 0);
+                });
+                if (typeChartInstance) typeChartInstance.destroy();
+                if (deptChartInstance) deptChartInstance.destroy();
+                const typeCanvas = document.getElementById('leaveTypeChart');
+                const deptCanvas = document.getElementById('deptChart');
+                if (typeCanvas) typeChartInstance = new Chart(typeCanvas.getContext('2d'), {
+                type: 'bar',
+                data: { labels: Object.keys(byType).length ? Object.keys(byType) : ['No Data'],
+                datasets: [{ label: 'Days', data: Object.keys(byType).length ? Object.values(byType) : [0], backgroundColor: '#4f46e5', borderRadius: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                });
+                if (deptCanvas) deptChartInstance = new Chart(deptCanvas.getContext('2d'), {
+                type: 'bar',
+                data: { labels: Object.keys(byDept).length ? Object.keys(byDept) : ['No Data'],
+                datasets: [{ label: 'Days', data: Object.keys(byDept).length ? Object.values(byDept) : [0], backgroundColor: '#f59e0b', borderRadius: 4 }] },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+                });
+                }
+
+                function applyFilters() {
+                const search = document.getElementById('filter-search').value.trim().toLowerCase();
+                const dept = document.getElementById('filter-dept').value;
+                const type = document.getElementById('filter-type').value;
+                const status = document.getElementById('filter-status').value;
+                const fromDate = document.getElementById('filter-from').value;
+                const toDate = document.getElementById('filter-to').value;
+
+                const filtered = allLeaveRecords.filter(item => {
+                const textMatch = String(item.name || '').toLowerCase().includes(search) ||
+                String(item.staff_id || '').toLowerCase().includes(search);
+                const date = String(item.start_date || '').split('T')[0];
+                return textMatch &&
+                (!dept || item.department === dept) &&
+                (!type || item.leave_type === type) &&
+                (!status || String(item.status) === status) &&
+                (!fromDate || date >= fromDate) &&
+                (!toDate || date <= toDate);
+                });
+
+                const filteredBalances = allEmployeeBalances.filter(item =>
+                (!search || String(item.name || '').toLowerCase().includes(search) ||
+                String(item.staff_id || '').toLowerCase().includes(search)) &&
+                (!dept || item.department === dept)
+                );
+
+                const showOnlyEmployeesWithOtherLeave = document.getElementById('show-other-leave-only')?.checked || false;
+                const filteredOtherLeaveBalances = showOnlyEmployeesWithOtherLeave
+                ? filteredBalances.filter(item =>
+                Number(item.hospitalization_taken || 0) > 0 ||
+                Number(item.maternity_taken || 0) > 0 ||
+                Number(item.paternity_taken || 0) > 0 ||
+                Number(item.compassionate_taken || 0) > 0
+                )
+                : filteredBalances;
+
+                currentFilteredLeaveRecords = filtered;
+                currentFilteredBalances = filteredBalances;
+                currentFilteredOtherLeaveBalances = filteredOtherLeaveBalances;
+
+                updateStats(filtered);
+                renderTable(filtered);
+                renderCharts(filtered);
+                renderBalanceTable(filteredBalances);
+                renderOtherLeaveTable(filteredOtherLeaveBalances);
+                }
+
+                function switchTab(element, tabId) {
+                currentTab = tabId;
+                document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+                element.classList.add('active');
+                document.getElementById('tab-content-applications').style.display = tabId === 'applications' ? 'block' : 'none';
+                document.getElementById('tab-content-patterns').style.display = tabId === 'patterns' ? 'block' : 'none';
+                document.getElementById('tab-content-balances').style.display = tabId === 'balances' ? 'block' : 'none';
+                document.getElementById('tab-content-other-leave').style.display = tabId === 'other-leave' ? 'block' : 'none';
+                }
+
+                function csvCell(value) {
+                return `"${String(value ?? '').replace(/"/g, '""')}"`;
+                }
+
+                function downloadCSV(headers, rows, filename) {
+                const csv = [headers.map(csvCell).join(','), ...rows.map(row => row.map(csvCell).join(','))].join('\r\n');
+                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+                }
+
+                function exportToCSV() {
+                const dateTag = new Date().toISOString().slice(0, 10);
+
+                if (currentTab === 'other-leave') {
+                const data = currentFilteredOtherLeaveBalances;
+                if (!data.length) return alert('No other leave data matches the current filters.');
+                const headers = ['Staff ID', 'Employee', 'Department', 'Hospitalization Leave Taken', 'Maternity Leave Taken', 'Paternity Leave Taken', 'Compassionate Leave Taken'];
+                const rows = data.map(item => [
+                item.staff_id, item.name, item.department,
+                Number(item.hospitalization_taken || 0),
+                Number(item.maternity_taken || 0),
+                Number(item.paternity_taken || 0),
+                Number(item.compassionate_taken || 0)
+                ]);
+                downloadCSV(headers, rows, `Other_Leave_Filtered_${dateTag}.csv`);
+                return;
+                }
+
+                if (currentTab === 'balances') {
+                const data = currentFilteredBalances;
+                if (!data.length) return alert('No balance data matches the current filters.');
+
+                const headers = [
+                'Staff ID', 'Employee', 'Department',
+                'Annual Leave Entitlement', 'Annual Leave Taken', 'Annual Leave Remaining',
+                'Medical Leave Entitlement', 'Medical Leave Taken', 'Medical Leave Remaining',
+                'Unpaid Leave Taken', 'Hospitalization Leave Taken', 'Maternity Leave Taken',
+                'Paternity Leave Taken', 'Compassionate Leave Taken', 'OT Hours'
+                ];
+
+                const rows = data.map(item => {
+                const annualEntitlement = Number(item.annual_entitlement || 0);
+                const annualTaken = Number(item.annual_taken || 0);
+                const medicalEntitlement = Number(item.medical_entitlement ?? item.sick_entitlement ?? 14);
+                const medicalTaken = Number(item.medical_taken ?? item.sick_taken ?? 0);
+                return [
+                item.staff_id, item.name, item.department,
+                annualEntitlement, annualTaken,
+                Number(item.annual_remaining ?? Math.max(0, annualEntitlement - annualTaken)),
+                medicalEntitlement, medicalTaken,
+                Number(item.medical_remaining ?? item.sick_remaining ?? Math.max(0, medicalEntitlement - medicalTaken)),
+                Number(item.unpaid_taken || 0),
+                Number(item.ot_hours || 0).toFixed(1)
+                ];
+                });
+
+                downloadCSV(headers, rows, `Leave_Balances_OT_${dateTag}.csv`);
+                return;
+                }
+
+                const data = currentFilteredLeaveRecords;
+                if (!data.length) return alert('No leave data matches the current filters.');
+
+                const headers = ['Staff ID', 'Employee', 'Department', 'Leave Type', 'Start Date', 'End Date', 'Days', 'Status', 'Reason'];
+                const rows = data.map(item => [
+                item.staff_id, item.name, item.department, item.leave_type,
+                String(item.start_date || '').split('T')[0],
+                String(item.end_date || '').split('T')[0],
+                item.days, item.status, item.reason
+                ]);
+
+                downloadCSV(headers, rows, `Leave_Report_Filtered_${dateTag}.csv`);
+                }
+
+                function logout() {
+                localStorage.removeItem('loggedInUser');
+                window.location.href = 'index.html';
+                }
+            </script>
+        </section>
+    </main>
+<script src="export.js"></script>
+<script>
+PHExport.mount(document.getElementById('export-host'), {
+  title: 'Leave Report', filename: 'peoplehub-leave-report',
+  getTable: function () {
+    if (typeof currentTab !== 'undefined' && currentTab === 'balances') return document.querySelector('.balance-table');
+    if (typeof currentTab !== 'undefined' && currentTab === 'other-leave') {
+      var t = document.querySelector('#tab-content-other-leave table'); if (t) return t;
+    }
+    return document.getElementById('report-table-body').closest('table');
+  }
+});
+</script>
+</body>
+</html>

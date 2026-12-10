@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Onboarding / Offboarding - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr" data-active="hr-checklists.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Onboarding / Offboarding</h1><p id="sub">Tick off each step when someone joins or leaves, so nothing is forgotten.</p></div><div id="headAct"></div></div>
+        <div class="toolbar"><button class="btn btn-primary" id="start"><i class="fa-solid fa-plus"></i> Start a checklist</button><button class="btn" id="tpl"><i class="fa-solid fa-pen"></i> Edit templates</button>
+            <div class="tabs" id="tabs" style="margin:0 0 0 auto;border:0"><button class="active" data-s="Open">Open</button><button data-s="Done">Completed</button><button data-s="">All</button></div></div>
+        <div class="card table-container" style="padding:0;overflow:auto"><table><thead><tr><th>Person</th><th>Type</th><th>Progress</th><th>Due</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['hr','hr_admin'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+let st = 'Open', people = [];
+async function load() {
+    try {
+        const d = await PHX.api('/api/hr/checklists' + (st ? '?status=' + st : ''));
+        $('rows').innerHTML = d.runs.length ? d.runs.map(r => { const pct = r.total ? Math.round(r.done / r.total * 100) : 0; return `<tr><td><b>${esc(r.name)}</b><div style="font-size:12px;color:var(--ph-muted)">${esc(r.staff_id)} · ${esc(r.department || '')}</div></td>
+            <td><span class="pill ${r.type === 'onboarding' ? 'ok' : 'warn'}">${r.type === 'onboarding' ? 'Onboarding' : 'Offboarding'}</span></td>
+            <td style="min-width:180px"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;height:8px;background:#e2e8f0;border-radius:8px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${pct === 100 ? '#10b981' : '#4f46e5'}"></div></div><span style="font-size:12px">${r.done}/${r.total}</span></div></td>
+            <td>${r.due_date ? esc(PHX.fmtDate(r.due_date)) : '-'}</td><td><button class="btn btn-sm" data-open="${r.id}">Open</button> <button class="icon-btn" data-del="${r.id}" title="Delete"><i class="fa-regular fa-trash-can"></i></button></td></tr>`; }).join('') : `<tr><td colspan="5">${empty('No checklists here.')}</td></tr>`;
+    } catch (e) { $('rows').innerHTML = `<tr><td colspan="5">${err(e)}</td></tr>`; }
+}
+function overlay(html) { const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.45)'; ov.innerHTML = `<div style="background:#fff;width:min(620px,100%);max-height:90vh;overflow:auto;border-radius:14px;padding:24px">${html}</div>`; document.body.appendChild(ov); ov.onmousedown = e => { if (e.target === ov) { ov.remove(); load(); } }; return ov; }
+async function openRun(id) {
+    const d = await PHX.api('/api/hr/checklists/' + id), r = d.run;
+    const ov = overlay(`<h3 style="margin:0">${esc(r.name)} · ${r.type === 'onboarding' ? 'Onboarding' : 'Offboarding'}</h3><div style="font-size:12px;color:var(--ph-muted);margin:2px 0 14px">${esc(r.position || '')} ${esc(r.department || '')}${r.status === 'Done' ? ' · <b style="color:#059669">Completed</b>' : ''}</div>
+        <div id="its">${d.items.map(i => `<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid #f1f5f9;cursor:pointer"><input type="checkbox" data-i="${i.id}" ${i.done ? 'checked' : ''} style="margin-top:3px"><span style="flex:1"><span style="${i.done ? 'text-decoration:line-through;color:#94a3b8' : ''}">${esc(i.title)}</span>${i.done ? `<div style="font-size:11px;color:var(--ph-muted)">${esc(i.done_by_name || '')} · ${esc(PHX.fmtDate(i.done_at))}</div>` : ''}</span></label>`).join('')}</div>
+        <div style="display:flex;gap:8px;margin-top:14px"><input id="ni" placeholder="Add another step" style="flex:1"><button class="btn" id="na">Add</button></div><div style="text-align:right;margin-top:14px"><button class="btn" id="cl">Close</button></div>`);
+    ov.querySelector('#cl').onclick = () => { ov.remove(); load(); };
+    ov.querySelector('#its').onchange = async e => { const c = e.target.closest('[data-i]'); if (!c) return; try { await PHX.api('/api/hr/checklists/items/' + c.dataset.i, { method: 'PUT', body: { done: c.checked } }); ov.remove(); openRun(id); } catch (x) { PHX.toast(x.message, 'error'); c.checked = !c.checked; } };
+    ov.querySelector('#na').onclick = async () => { const t = ov.querySelector('#ni').value.trim(); if (!t) return; await PHX.api('/api/hr/checklists/' + id + '/items', { method: 'POST', body: { title: t } }); ov.remove(); openRun(id); };
+}
+$('rows').onclick = async e => { const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+    try { if (o) openRun(o.dataset.open); if (d && await uiConfirm('Delete this checklist and its progress?', { title: 'Delete checklist', okText: 'Delete', danger: true })) { await PHX.api('/api/hr/checklists/' + d.dataset.del, { method: 'DELETE' }); load(); } } catch (x) { PHX.toast(x.message, 'error'); } };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b)); st = b.dataset.s; load(); };
+$('start').onclick = async () => {
+    if (!people.length) { try { const d = await PHX.api('/api/hr/employees'); people = (d.employees || d.users || d || []).map(p => ({ value: p.staff_id || p.staffId, label: (p.name || p.full_name) + ' (' + (p.staff_id || p.staffId) + ')' })); } catch (x) { people = []; } }
+    const v = await PHX.modal('Start a checklist', [people.length ? { name: 'staff_id', label: 'Person', type: 'select', options: people, required: true } : { name: 'staff_id', label: 'Staff ID', required: true }, { name: 'type', label: 'Type', type: 'select', options: [{ value: 'onboarding', label: 'Onboarding (new joiner)' }, { value: 'offboarding', label: 'Offboarding (leaver)' }] }, { name: 'due_date', label: 'Due date (optional)', type: 'date' }], 'Start');
+    if (v) try { await PHX.api('/api/hr/checklists', { method: 'POST', body: v }); load(); } catch (x) { PHX.toast(x.message, 'error'); } };
+$('tpl').onclick = async () => {
+    const d = await PHX.api('/api/hr/checklists/templates'); const by = t => d.templates.filter(x => x.type === t).map(x => x.title).join('\n');
+    const v = await PHX.modal('Edit templates', [{ name: 'on', label: 'Onboarding steps (one per line)', type: 'textarea', value: by('onboarding') }, { name: 'off', label: 'Offboarding steps (one per line)', type: 'textarea', value: by('offboarding') }], 'Save', 'New checklists copy these steps. Existing checklists are not changed.');
+    if (!v) return; try { for (const [k, t] of [['on', 'onboarding'], ['off', 'offboarding']]) await PHX.api('/api/hr/checklists/templates/' + t, { method: 'PUT', body: { items: v[k].split('\n').map(s => s.trim()).filter(Boolean) } }); PHX.toast('Templates saved.'); } catch (x) { PHX.toast(x.message, 'error'); } };
+load();
+}
+</script>
+</body>
+</html>

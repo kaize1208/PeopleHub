@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Leaves - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* 基础重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+
+        /* 固定侧边栏 */
+        .sidebar {
+            width: 260px;
+            height: 100vh;
+            background-color: #0f172a;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            background-color: #3b82f6;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .sidebar-title h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .sidebar-title p {
+            font-size: 12px;
+            color: #94a3b8;
+            margin: 0;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin: 15px 25px 5px 25px;
+        }
+
+        .sidebar a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+            margin: 2px 10px;
+            border-radius: 8px;
+        }
+
+            .sidebar a:hover {
+                color: white;
+                background-color: rgba(255, 255, 255, 0.05);
+            }
+
+            .sidebar a.active {
+                background-color: rgba(255, 255, 255, 0.1);
+                color: #93c5fd;
+                font-weight: 600;
+            }
+
+                .sidebar a.active i {
+                    color: #93c5fd;
+                }
+
+            .sidebar a i {
+                width: 18px;
+                font-size: 16px;
+                flex-shrink: 0;
+            }
+
+        /* 右侧包裹层 */
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            height: 70px;
+            flex-shrink: 0;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px 50px;
+        }
+
+        /* Leave 页面专属样式 */
+        .leave-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .leave-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .leave-card-header {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 15px;
+        }
+
+        .leave-card-body {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 10px;
+        }
+
+        .leave-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        .leave-total {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 15px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        td {
+            padding: 15px;
+            font-size: 14px;
+            color: #1e293b;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-approved {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-pending {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 400px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+            .modal-header h3 {
+                margin: 0;
+                color: #0f172a;
+            }
+
+        .close-btn {
+            cursor: pointer;
+            font-size: 20px;
+            color: #64748b;
+            background: none;
+            border: none;
+        }
+
+        .modal-content {
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+            .modal-content input, .modal-content select {
+                font: inherit;
+            }
+
+                .modal-content input[type="file"] {
+                    font-size: 13px;
+                }
+
+        .form-help {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .form-message {
+            display: none;
+            padding: 11px 13px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            font-size: 13px;
+        }
+
+            .form-message.error {
+                display: block;
+                color: #991b1b;
+                background: #fef2f2;
+                border: 1px solid #fecaca;
+            }
+
+            .form-message.success {
+                display: block;
+                color: #166534;
+                background: #f0fdf4;
+                border: 1px solid #bbf7d0;
+            }
+
+        .modal-content {
+            width: min(460px, calc(100vw - 32px));
+        }
+
+        @media (max-width: 900px) {
+            .leave-cards-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .content-area {
+                padding: 24px 20px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .leave-cards-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                width: 76px;
+            }
+
+                .sidebar-title, .sidebar-section-title, .sidebar a:not(.active) {
+                    display: none;
+                }
+
+            .content-area {
+                padding: 18px 12px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+
+    <!-- 固定侧边栏 (已移除 Switch 和 Logout) -->
+    <aside class="sidebar" data-portal="employee"></aside>
+    <script src="sidebar.js"></script>
+
+    <!-- 右侧包裹层 -->
+    <div class="main-wrapper">
+        <!-- 顶部 Header (已移除 Switch) -->
+        <div class="top-header">
+            <div></div>
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <a href="#" onclick="logout()" style="text-decoration: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #fef2f2; border: 1px solid #fecaca; color: #ef4444; border-radius: 8px; font-size: 13px; font-weight: 600; transition: all 0.2s;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </div>
+        </div>
+
+        <!-- 右侧内容滚动区 -->
+        <div class="content-area">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+                <div>
+                    <h1 class="page-title">My Leaves</h1>
+                    <p class="page-subtitle">Apply for leave and track your balance</p>
+                </div>
+                <button onclick="openModal()" class="submit-btn" style="background: #4f46e5; padding: 12px 20px; border-radius: 8px; font-size: 14px;"><i class="fa-solid fa-circle-plus"></i> Apply Leave</button>
+            </div>
+
+            <div class="leave-cards-grid" id="leave-cards"></div>
+
+            <div class="table-container">
+                <div style="padding: 20px; border-bottom: 1px solid #e2e8f0;"><h3 style="margin: 0; font-size: 16px; color: #0f172a;"><i class="fa-regular fa-clock"></i> Leave History</h3></div>
+                <table>
+                    <thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th></tr></thead>
+                    <tbody id="leave-history-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 申请弹窗 -->
+    <div class="modal" id="leave-modal" role="dialog" aria-modal="true" aria-labelledby="leave-modal-title">
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="leave-modal-title">Apply for Leave</h3><button class="close-btn" onclick="closeModal()">&times;</button></div>
+            <form id="leave-form" enctype="multipart/form-data">
+                <div id="leave-form-message" class="form-message" role="alert"></div>
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">Leave Type</label><select id="leave-type" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
+                        <option value="Annual Leave">Annual Leave</option>
+                        <option value="Medical Leave">Medical Leave</option>
+                        <option value="Unpaid Leave">Unpaid Leave</option>
+                        <option value="Hospitalization Leave">Hospitalization Leave</option>
+                        <option value="Maternity Leave">Maternity Leave</option>
+                        <option value="Paternity Leave">Paternity Leave</option>
+                        <option value="Compassionate Leave">Compassionate Leave</option>
+                    </select>
+                    <small id="leave-hint" style="display:block;margin-top:8px;font-size:12px;color:#64748b;"></small>
+                </div>
+                <div class="form-group" style="margin-bottom: 15px;"><label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">Start Date</label><input type="date" id="start-date" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;" required></div>
+                <div class="form-group" style="margin-bottom: 15px;"><label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">End Date</label><input type="date" id="end-date" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;" required></div>
+                <div class="form-group" style="margin-bottom: 20px;"><label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">Reason</label><input type="text" id="leave-reason" placeholder="e.g. Vacation" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;" required></div>
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label for="leave-document" style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:8px;">
+                        Supporting Document <span style="font-weight:400;color:#94a3b8;">(Optional)</span>
+                    </label>
+                    <input type="file" id="leave-document" accept=".pdf,.jpg,.jpeg,.png"
+                           style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;">
+                    <small style="display:block;color:#64748b;margin-top:6px;">PDF, JPG or PNG · Maximum 5 MB · You may submit without a document.</small>
+                </div>
+                <button type="submit" class="submit-btn" style="width: 100%;">Submit Application</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = PH_ORIGIN + '/api';
+        const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+
+        if (!loggedInUser || !loggedInUser.staffId) {
+        window.location.href = 'login.html';
+        }
+
+        const staffId = loggedInUser?.staffId;
+        const form = document.getElementById('leave-form');
+        const messageBox = document.getElementById('leave-form-message');
+
+        function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[char]));
+        }
+
+        function showFormMessage(message, type = 'error') {
+        messageBox.textContent = message;
+        messageBox.className = `form-message ${type}`;
+        }
+
+        function clearFormMessage() {
+        messageBox.textContent = '';
+        messageBox.className = 'form-message';
+        }
+
+        async function apiRequest(url, options = {}) {
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+        throw new Error(data.error || data.message || `Server error (${response.status})`);
+        }
+        if (data && data.error) throw new Error(data.error);
+        return data;
+        }
+
+        function formatDate(value) {
+        if (!value) return '-';
+        const dateOnly = String(value).split('T')[0];
+        const parts = dateOnly.split('-').map(Number);
+        if (parts.length === 3 && parts.every(Number.isFinite)) {
+        return new Date(parts[0], parts[1] - 1, parts[2])
+        .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+        return escapeHTML(value);
+        }
+
+        // Read the first available numeric field without allowing null/empty values to hide fallbacks.
+        function readNumber(record, fields, fallback = 0) {
+        for (const field of fields) {
+        const value = record?.[field];
+        if (value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))) {
+        return Number(value);
+        }
+        }
+        return fallback;
+        }
+
+        function normalizeRecords(data, key) {
+        if (Array.isArray(data)) return data;
+        if (Array.isArray(data?.[key])) return data[key];
+        if (Array.isArray(data?.data)) return data.data;
+        return [];
+        }
+
+        function calculateApprovedLeaveUsage(historyRecords) {
+        const usage = {};
+
+        historyRecords.forEach(leave => {
+        if (String(leave.status || '').trim().toLowerCase() !== 'approved') return;
+
+        const leaveType = String(leave.leave_type || leave.leaveType || '').trim();
+        if (!leaveType) return;
+
+        let days = Number(leave.days);
+        if (!Number.isFinite(days) || days <= 0) {
+        const start = new Date(`${String(leave.start_date || '').split('T')[0]}T00:00:00`);
+        const end = new Date(`${String(leave.end_date || '').split('T')[0]}T00:00:00`);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return;
+        days = Math.floor((end - start) / 86400000) + 1;
+        }
+
+        usage[leaveType] = (usage[leaveType] || 0) + days;
+        });
+
+        return usage;
+        }
+
+        function renderBalances(data, approvedUsage = {}) {
+        const cardsDiv = document.getElementById('leave-cards');
+        cardsDiv.innerHTML = '';
+
+        const balances = normalizeRecords(data, 'balances');
+        if (!balances.length) {
+        cardsDiv.innerHTML = '<div class="leave-card">No leave balance records found for your account. Please contact HR to configure your leave entitlement.</div>';
+        return;
+        }
+
+        const colorMap = {
+        'Annual Leave': '#2563eb',
+        'Medical Leave': '#16a34a',
+        'Sick Leave': '#16a34a',
+        'Unpaid Leave': '#dc2626',
+        'Hospitalization Leave': '#7c3aed',
+        'Maternity Leave': '#7c3aed',
+        'Paternity Leave': '#7c3aed',
+        'Compassionate Leave': '#7c3aed',
+        'Emergency Leave': '#ea580c'
+        };
+
+        window.leaveLeft = {};
+        balances.forEach(balance => {
+        const leaveType = String(balance.leave_type || balance.leaveType || 'Other Leave');
+        const total = readNumber(balance, ['total_days', 'entitlement_days', 'total_entitlement', 'allocated_days'], 0);
+        const backendUsed = readNumber(balance, ['used_days', 'taken_days'], 0);
+        const used = approvedUsage[leaveType] !== undefined ? approvedUsage[leaveType] : backendUsed;
+        const remaining = Math.max(0, total - used);
+        window.leaveLeft[leaveType] = remaining;
+        const percentage = total > 0 ? Math.min(100, (used / total) * 100) : 0;
+        const color = colorMap[leaveType] || '#4f46e5';
+
+        cardsDiv.insertAdjacentHTML('beforeend', `
+        <div class="leave-card">
+        <div class="leave-card-header">${escapeHTML(leaveType)}</div>
+        <div class="leave-card-body">
+        <div class="leave-number">${remaining}</div>
+        <div class="leave-total">${used} used / ${total} total</div>
+        </div>
+        <div class="progress-bar">
+        <div class="progress-fill" style="width:${percentage}%;background-color:${color};"></div>
+        </div>
+        ${total <= 0 ? '<small style="display:block;margin-top:8px;color:#b45309;">Leave entitlement is not configured. Please contact HR.</small>' : ''}
+        </div>
+        `);
+        });
+        }
+
+        function renderHistory(data) {
+        const tbody = document.getElementById('leave-history-body');
+        tbody.innerHTML = '';
+
+        const records = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : []);
+        if (!records.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">No leave history found.</td></tr>';
+        return;
+        }
+
+        records.forEach(leave => {
+        const status = String(leave.status || 'Pending');
+        const statusClass = status.toLowerCase() === 'approved'
+        ? 'status-approved'
+        : status.toLowerCase() === 'rejected'
+        ? 'status-rejected'
+        : 'status-pending';
+
+        const documentCell = leave.document_path
+        ? `<a href="${API_BASE.replace('/api', '')}/${String(leave.document_path).replace(/^\/+/, '')}" target="_blank" rel="noopener">View document</a>`
+        : '—';
+
+        tbody.insertAdjacentHTML('beforeend', `
+        <tr>
+        <td>${escapeHTML(leave.leave_type)}</td>
+        <td>${formatDate(leave.start_date)}</td>
+        <td>${formatDate(leave.end_date)}</td>
+        <td>${Number(leave.days || 0)}</td>
+        <td>${escapeHTML(leave.reason || '')}${documentCell !== '—' ? `<div style="font-size:12px;margin-top:4px;">${documentCell}</div>` : ''}</td>
+        <td><span class="status-badge ${statusClass}">${escapeHTML(status)}</span></td>
+        </tr>
+        `);
+        });
+        }
+
+        async function loadLeaveData() {
+        try {
+        const [balanceData, historyData] = await Promise.all([
+        apiRequest(`${API_BASE}/leave/balances/${encodeURIComponent(staffId)}`),
+        apiRequest(`${API_BASE}/leave/history/${encodeURIComponent(staffId)}`)
+        ]);
+
+        const historyRecords = normalizeRecords(historyData, 'records');
+        const approvedUsage = calculateApprovedLeaveUsage(historyRecords);
+
+        renderBalances(balanceData, approvedUsage);
+        renderHistory(historyData);
+        } catch (error) {
+        console.error('Load leave data error:', error);
+        document.getElementById('leave-cards').innerHTML =
+        `<div class="leave-card" style="color:#b91c1c;">Unable to load leave balances: ${escapeHTML(error.message)}</div>`;
+        document.getElementById('leave-history-body').innerHTML =
+        `<tr><td colspan="6" style="text-align:center;color:#b91c1c;">Unable to load leave history. Please check whether the backend is running.</td></tr>`;
+        }
+        }
+
+        function openModal() {
+        clearFormMessage(); setTimeout(updateLeaveHint, 0);
+        document.getElementById('leave-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+        document.getElementById('leave-modal').style.display = 'none';
+        clearFormMessage();
+        }
+
+        document.getElementById('leave-modal').addEventListener('click', event => {
+        if (event.target.id === 'leave-modal') closeModal();
+        });
+
+        document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeModal();
+        });
+
+
+        // Working days (Mon-Fri) between two yyyy-mm-dd dates, same rule as the server.
+        function workingDays(a, b) {
+        if (!a || !b || b < a) return 0;
+        let n = 0; const d = new Date(a + 'T00:00:00'), e = new Date(b + 'T00:00:00');
+        while (d <= e) { const w = d.getDay(); if (w !== 0 && w !== 6) n++; d.setDate(d.getDate() + 1); }
+        return n;
+        }
+        function updateLeaveHint() {
+        const type = document.getElementById('leave-type').value;
+        const days = workingDays(document.getElementById('start-date').value, document.getElementById('end-date').value);
+        const hint = document.getElementById('leave-hint');
+        const left = (window.leaveLeft || {})[type];
+        let text = left === undefined || type === 'Unpaid Leave' ? '' : `Balance left: ${left} day${left === 1 ? '' : 's'}.`;
+        let bad = false;
+        if (days) { text += ` Selected: ${days} working day${days === 1 ? '' : 's'}.`; if (type !== 'Unpaid Leave' && left !== undefined && days > left) { bad = true; text += ' This is more than your balance, so the application cannot be submitted.'; } }
+        hint.textContent = text.trim(); hint.style.color = bad ? '#dc2626' : '#64748b';
+        return { days, left, bad };
+        }
+        ['leave-type', 'start-date', 'end-date'].forEach(id => document.getElementById(id).addEventListener('change', updateLeaveHint));
+
+        document.getElementById('start-date').addEventListener('change', () => {
+        const start = document.getElementById('start-date').value;
+        const endInput = document.getElementById('end-date');
+        endInput.min = start;
+        if (endInput.value && endInput.value < start) endInput.value = '';
+        });
+
+        form.addEventListener('submit', async event => {
+        event.preventDefault();
+        clearFormMessage();
+
+        const leaveType = document.getElementById('leave-type').value;
+        const startDate = document.getElementById('start-date').value;
+        const endDate = document.getElementById('end-date').value;
+        const reason = document.getElementById('leave-reason').value.trim();
+        const fileInput = document.getElementById('leave-document');
+        const file = fileInput.files[0];
+
+        if (!startDate || !endDate || !reason) {
+        showFormMessage('Please complete all required fields.');
+        return;
+        }
+        if (updateLeaveHint().bad) { showFormMessage('You asked for more days than your balance. Please shorten the leave or choose another type.'); return; }
+        if (endDate < startDate) {
+        showFormMessage('End date cannot be earlier than start date.');
+        return;
+        }
+        if (file) {
+        const allowed = ['application/pdf', 'image/jpeg', 'image/png'];
+        if (!allowed.includes(file.type)) {
+        showFormMessage('Only PDF, JPG and PNG files are allowed.');
+        return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+        showFormMessage('The supporting document must be 5 MB or smaller.');
+        return;
+        }
+        }
+
+        const submitButton = form.querySelector('button[type="submit"]');
+        const originalText = submitButton.innerHTML;
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+
+        try {
+        const formData = new FormData();
+        formData.append('staffId', staffId);
+        formData.append('leaveType', leaveType);
+        formData.append('startDate', startDate);
+        formData.append('endDate', endDate);
+        formData.append('reason', reason);
+        if (file) formData.append('document', file);
+
+        const result = await apiRequest(`${API_BASE}/leave/apply`, {
+        method: 'POST',
+        body: formData
+        });
+
+        showFormMessage(result.message || 'Leave application submitted successfully.', 'success');
+        form.reset();
+        await loadLeaveData();
+        setTimeout(closeModal, 1200);
+        } catch (error) {
+        console.error('Submit leave application error:', error);
+        showFormMessage(error.message || 'Unable to submit your application. Please check the server connection.');
+        } finally {
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalText;
+        }
+        });
+
+        function logout() {
+        localStorage.removeItem('loggedInUser');
+        window.location.href = 'login.html';
+        }
+
+        loadLeaveData();
+    </script>
+</body>
+</html>

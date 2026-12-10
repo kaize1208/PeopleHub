@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Claims - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="auto" data-active="claims.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>My Claims</h1><p id="sub">Submit expense claims with a receipt. Manager approves, HR pays, and it can be added to your payslip.</p></div><div id="headAct"></div></div>
+        <div class="two-col" style="display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;align-items:start">
+        <form class="card" id="f" style="padding:22px"><h3 style="margin:0 0 14px">New claim</h3>
+            <div class="form-group" style="margin-bottom:12px"><label>Type</label><select id="t" required></select></div>
+            <div class="form-group" style="margin-bottom:12px"><label>Amount (RM)</label><input type="number" id="a" min="0.01" step="0.01" required></div>
+            <div class="form-group" style="margin-bottom:12px"><label>Expense date</label><input type="date" id="d" required></div>
+            <div class="form-group" style="margin-bottom:12px"><label>Description</label><textarea id="ds" rows="2" style="width:100%;box-sizing:border-box" placeholder="What was it for?"></textarea></div>
+            <div class="form-group" style="margin-bottom:14px"><label>Receipt (PDF, JPG or PNG, max 5 MB)</label><input type="file" id="fl" accept=".pdf,.jpg,.jpeg,.png" required></div>
+            <button class="btn btn-primary" style="width:100%">Submit claim</button></form>
+        <div class="card table-container" style="padding:0;overflow:auto"><table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['employee','executive','director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+$('d').max = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const pill = s => { const l = String(s).toLowerCase(); return `<span class="pill ${l === 'paid' || l === 'approved' ? 'ok' : l === 'rejected' ? 'bad' : 'warn'}">${esc(s)}</span>`; };
+async function load() {
+    try {
+        const d = await PHX.api('/api/claims/mine');
+        if (!$('t').options.length) $('t').innerHTML = d.types.map(x => `<option>${esc(x)}</option>`).join('');
+        $('rows').innerHTML = d.claims.length ? d.claims.map(c => `<tr><td>${esc(PHX.fmtDate(c.claim_date))}</td><td>${esc(c.claim_type)}<div style="font-size:11px;color:var(--ph-muted)">${esc(c.description || '')}</div></td><td><b>RM ${Number(c.amount).toFixed(2)}</b></td>
+            <td>${pill(c.status)}${c.mgr_note || c.hr_note ? `<div style="font-size:11px;color:var(--ph-muted)">${esc(c.hr_note || c.mgr_note)}</div>` : ''}${c.paid_month ? `<div style="font-size:11px;color:var(--ph-muted)">Paid with ${esc(String(c.paid_month).slice(0, 7))} payroll</div>` : ''}</td>
+            <td><a href="${esc(PH_ORIGIN + '/' + c.receipt_path)}" target="_blank" rel="noopener" style="color:#4f46e5">View</a></td></tr>`).join('') : `<tr><td colspan="5">${empty('No claims yet.')}</td></tr>`;
+    } catch (e) { $('rows').innerHTML = `<tr><td colspan="5">${err(e)}</td></tr>`; }
+}
+$('f').onsubmit = async e => { e.preventDefault(); const fd = new FormData(); fd.append('claim_type', $('t').value); fd.append('amount', $('a').value); fd.append('claim_date', $('d').value); fd.append('description', $('ds').value); fd.append('receipt', $('fl').files[0]);
+    try { await PHX.api('/api/claims', { method: 'POST', body: fd }); PHX.toast('Claim submitted.'); $('f').reset(); load(); } catch (x) { PHX.toast(x.message, 'error'); } };
+load();
+}
+</script>
+</body>
+</html>

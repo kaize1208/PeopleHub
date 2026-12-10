@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Goals & 1-on-1 - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="auto" data-active="goals.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Goals & 1-on-1</h1><p id="sub">Your goals for this period, notes from 1-on-1 conversations with your manager, and your profile change requests.</p></div><div id="headAct"></div></div>
+        <div class="toolbar"><button class="btn btn-primary" id="addG"><i class="fa-solid fa-plus"></i> Propose a goal</button></div>
+        <h3 style="margin:8px 0 10px">My goals</h3><div id="goals"></div>
+        <h3 style="margin:24px 0 10px">1-on-1 notes</h3><div id="oo"></div>
+        <h3 style="margin:24px 0 10px">My profile change requests</h3><div class="card table-container" style="padding:0;overflow:auto"><table><thead><tr><th>Field</th><th>New value</th><th>Status</th><th>Sent</th></tr></thead><tbody id="pr"></tbody></table></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['employee','executive','director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+const cls = s => s === 'Achieved' ? 'ok' : s === 'Missed' ? 'bad' : s === 'Agreed' ? 'info' : 'warn';
+const LBL = { bank_account: 'Bank account', bank_name: 'Bank name', address: 'Address', guardian_name: 'Emergency contact name', guardian_phone: 'Emergency contact phone', emergency_contact_name: 'Emergency contact name', emergency_contact_phone: 'Emergency contact phone' };
+async function load() {
+    try {
+        const [g, o, p] = await Promise.all([PHX.api('/api/goals/mine'), PHX.api('/api/me/oneonones'), PHX.api('/api/profile-requests/mine')]);
+        $('goals').innerHTML = g.goals.length ? g.goals.map(x => `<div class="card" style="padding:16px 20px;margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${esc(x.title)}</b><span class="pill ${cls(x.status)}">${esc(x.status)}</span><span style="color:var(--ph-muted);font-size:12px">${esc(x.period)}</span>${x.status === 'Draft' ? `<button class="icon-btn" style="margin-left:auto" data-del="${x.id}" title="Remove"><i class="fa-regular fa-trash-can"></i></button>` : ''}</div>
+            ${x.description ? `<div style="font-size:13px;color:#475569;margin-top:6px">${esc(x.description)}</div>` : ''}${x.target ? `<div style="font-size:12px;color:var(--ph-muted);margin-top:4px">Target: ${esc(x.target)}</div>` : ''}
+            <div style="display:flex;gap:12px;align-items:center;margin-top:10px"><div style="flex:1;height:8px;background:#e2e8f0;border-radius:8px;overflow:hidden"><div style="width:${x.progress}%;height:100%;background:#4f46e5"></div></div><b style="font-size:12px;width:40px">${x.progress}%</b>
+            ${['Achieved', 'Missed'].includes(x.status) ? '' : `<button class="btn btn-sm" data-prog="${x.id}" data-v="${x.progress}">Update progress</button>`}</div></div>`).join('') : empty('No goals yet. Propose one, or your manager will set goals with you.', 'fa-solid fa-bullseye');
+        $('oo').innerHTML = o.meetings.length ? o.meetings.map(m => `<div class="card" style="padding:16px 20px;margin-bottom:10px"><div style="font-size:12px;color:var(--ph-muted)">${esc(PHX.fmtDate(m.meeting_date))} · with ${esc(m.manager_name || 'your manager')}${m.next_date ? ' · next on ' + esc(PHX.fmtDate(m.next_date)) : ''}</div><div style="white-space:pre-line;margin-top:6px;color:#334155;font-size:14px">${esc(m.summary)}</div>${m.action_items ? `<div style="margin-top:8px;font-size:13px"><b>Action items</b><div style="white-space:pre-line;color:#475569">${esc(m.action_items)}</div></div>` : ''}</div>`).join('') : empty('No 1-on-1 notes yet.', 'fa-regular fa-comments');
+        $('pr').innerHTML = p.requests.length ? p.requests.map(r => `<tr><td>${esc(LBL[r.field] || r.field)}</td><td>${esc(r.new_value)}</td><td>${PHX.statusPill(r.status)}${r.decision_note ? `<div style="font-size:11px;color:var(--ph-muted)">${esc(r.decision_note)}</div>` : ''}</td><td>${esc(PHX.ago(r.created_at))}</td></tr>`).join('') : `<tr><td colspan="4">${empty('No change requests. Changes to bank, address or emergency contact on My Profile are sent to HR for review.')}</td></tr>`;
+    } catch (e) { $('goals').innerHTML = err(e); }
+}
+$('addG').onclick = async () => { const v = await PHX.modal('Propose a goal', [{ name: 'period', label: 'Period', required: true, placeholder: 'e.g. 2026-H2', value: new Date().getFullYear() + '-H' + (new Date().getMonth() < 6 ? 1 : 2) }, { name: 'title', label: 'Goal', required: true }, { name: 'target', label: 'How will we measure it?', placeholder: 'e.g. Close 12 tickets per week' }, { name: 'description', label: 'Details', type: 'textarea' }], 'Submit', 'Your manager will review and agree it with you.');
+    if (!v) return; try { await PHX.api('/api/goals', { method: 'POST', body: v }); load(); } catch (x) { PHX.toast(x.message, 'error'); } };
+$('goals').onclick = async e => {
+    const d = e.target.closest('[data-del]'), p = e.target.closest('[data-prog]');
+    try {
+        if (d && await uiConfirm('Remove this draft goal?', { title: 'Remove goal', okText: 'Remove', danger: true })) { await PHX.api('/api/goals/' + d.dataset.del, { method: 'DELETE' }); load(); }
+        if (p) { const v = await PHX.modal('Update progress', [{ name: 'progress', label: 'Progress (0-100%)', type: 'number', min: 0, max: 100, value: p.dataset.v, required: true }]); if (v) { await PHX.api('/api/goals/' + p.dataset.prog, { method: 'PUT', body: { progress: Number(v.progress) } }); load(); } }
+    } catch (x) { PHX.toast(x.message, 'error'); }
+};
+load();
+}
+</script>
+</body>
+</html>

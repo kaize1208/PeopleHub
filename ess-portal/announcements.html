@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Announcements - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="auto" data-active="announcements.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Announcements</h1><p id="sub">Company news from HR. Some messages ask you to confirm you have read them.</p></div><div id="headAct"></div></div>
+        <div id="list"></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['employee','executive','director','hr'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+async function load() {
+    try {
+        const d = await PHX.api('/api/announcements');
+        $('list').innerHTML = d.announcements.length ? d.announcements.map(a => {
+            const imp = a.priority === 'important';
+            const ack = a.require_ack ? (a.acked_at ? `<span class="pill ok"><i class="fa-solid fa-check"></i> Confirmed ${esc(PHX.fmtDate(a.acked_at))}</span>` : `<button class="btn btn-primary btn-sm" data-ack="${a.id}">I have read this</button>`) : '';
+            return `<div class="card" style="padding:20px 22px;margin-bottom:14px;${imp ? 'border-left:4px solid #ef4444' : ''}">
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;font-size:17px;color:#0f172a">${esc(a.title)}</h3>${imp ? '<span class="pill bad">Important</span>' : ''}${a.require_ack && !a.acked_at ? '<span class="pill warn">Confirmation needed</span>' : ''}</div>
+                <div style="font-size:12px;color:var(--ph-muted);margin:4px 0 10px">${esc(a.created_by_name || 'HR')} · ${esc(PHX.fmtDate(a.created_at))}${a.expires_at ? ' · until ' + esc(PHX.fmtDate(a.expires_at)) : ''}</div>
+                <div style="white-space:pre-line;line-height:1.7;color:#334155;font-size:14px">${esc(a.body)}</div>${ack ? `<div style="margin-top:14px">${ack}</div>` : ''}</div>`;
+        }).join('') : empty('No announcements right now.', 'fa-solid fa-bullhorn');
+    } catch (e) { $('list').innerHTML = err(e); }
+}
+$('list').onclick = async e => { const b = e.target.closest('[data-ack]'); if (!b) return; b.disabled = true; try { await PHX.api('/api/announcements/' + b.dataset.ack + '/ack', { method: 'POST', body: {} }); load(); } catch (x) { PHX.toast(x.message, 'error'); b.disabled = false; } };
+load();
+}
+</script>
+</body>
+</html>

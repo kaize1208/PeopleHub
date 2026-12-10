@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI',sans-serif
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background: #f8fafc
+        }
+
+        .sidebar {
+            width: 260px;
+            height: 100vh;
+            background: #0f172a;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            flex-shrink: 0;
+            overflow-y: auto
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            margin-bottom: 20px;
+            gap: 12px
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            background: #3b82f6;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px
+        }
+
+        .sidebar-title h2 {
+            font-size: 18px;
+            font-weight: 600
+        }
+
+        .sidebar-title p {
+            font-size: 12px;
+            color: #94a3b8
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin: 15px 25px 5px
+        }
+
+        .sidebar a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 2px 10px;
+            border-radius: 8px;
+            transition: .2s
+        }
+
+            .sidebar a:hover, .sidebar a.active {
+                color: #fff;
+                background: rgba(255,255,255,.1)
+            }
+
+                .sidebar a.active i {
+                    color: #93c5fd
+                }
+
+            .sidebar a i {
+                width: 18px;
+                font-size: 16px
+            }
+
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            min-width: 0
+        }
+
+        .top-header {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 15px 30px;
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            height: 70px;
+            flex-shrink: 0
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            background: #f1f5f9
+        }
+
+        .profile-banner {
+            height: 260px;
+            background: linear-gradient(120deg,#dbeafe,#eff6ff 55%,#e2e8f0);
+            position: relative;
+            border-radius: 18px;
+            margin: 15px 20px 0;
+            width: calc(100% - 40px)
+        }
+
+        .profile-header-content {
+            padding: 0 40px;
+            display: flex;
+            align-items: flex-end;
+            gap: 20px;
+            margin-top: -60px;
+            margin-bottom: 28px;
+            position: relative;
+            z-index: 2
+        }
+
+        .avatar-container {
+            position: relative
+        }
+        .avatar-edit{position:absolute;right:6px;bottom:6px;width:36px;height:36px;border-radius:50%;border:3px solid #fff;background:#4f46e5;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px #0003;font-size:14px}
+        .avatar-edit:hover{background:#4338ca}
+
+        .big-avatar {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: #e0e7ff;
+            color: #4338ca;
+            border: 4px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 44px;
+            font-weight: 700;
+            background-size: cover;
+            background-position: center;
+            box-shadow: 0 4px 10px #00000018
+        }
+
+        .user-info-text {
+            padding-bottom: 14px;
+            align-self: flex-end;
+            display: flex;
+            flex-direction: column;
+            justify-content: center
+        }
+
+            .user-info-text h1 {
+                font-size: 30px;
+                color: #0f172a
+            }
+
+            .user-info-text p {
+                font-size: 15px;
+                color: #64748b;
+                margin-top: 6px
+            }
+
+        .profile-body {
+            padding: 0 40px 40px
+        }
+
+        .profile-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 22px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 14px;
+            overflow-x: auto
+        }
+
+        .tab-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 10px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #475569;
+            cursor: pointer;
+            border-radius: 8px;
+            white-space: nowrap
+        }
+
+            .tab-btn.active {
+                background: #2563eb;
+                color: #fff;
+                border-color: #2563eb
+            }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 28px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px #00000008
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn .25s ease
+        }
+
+            .tab-content.active {
+                display: block
+            }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px
+        }
+
+            .card-header h3, .section-heading {
+                font-size: 18px;
+                color: #0f172a
+            }
+
+        .section-heading {
+            font-size: 14px;
+            font-weight: 700;
+            margin: 22px 0 15px;
+            padding-bottom: 9px;
+            border-bottom: 1px solid #e2e8f0
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 28px
+        }
+
+        .info-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 18px;
+            font-size: 14px;
+            color: #475569;
+            min-width: 0;
+            overflow-wrap: anywhere
+        }
+
+            .info-row i {
+                color: #94a3b8;
+                width: 19px;
+                font-size: 16px;
+                flex-shrink: 0;
+                margin-top: 2px
+            }
+
+            .info-row strong {
+                color: #0f172a;
+                width: 145px;
+                flex-shrink: 0;
+                font-weight: 600
+            }
+
+            .info-row span {
+                min-width: 0;
+                overflow-wrap: anywhere
+            }
+
+        .btn {
+            border: 0;
+            border-radius: 7px;
+            padding: 10px 18px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 13px
+        }
+
+        .btn-primary {
+            background: #38bdf8;
+            color: #fff
+        }
+
+            .btn-primary:hover {
+                background: #0ea5e9
+            }
+
+        .btn-secondary {
+            background: #94a3b8;
+            color: #fff
+        }
+
+        .btn-cancel {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px 20px
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 7px
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 11px 13px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            border-radius: 7px;
+            font-size: 14px;
+            color: #334155
+        }
+
+            .form-group input:focus, .form-group select:focus {
+                outline: none;
+                border-color: #3b82f6;
+                background: #fff
+            }
+
+            .form-group input:disabled, .form-group select:disabled {
+                background: #e2e8f0;
+                color: #64748b;
+                cursor: not-allowed
+            }
+
+        .form-note {
+            font-size: 13px;
+            color: #64748b;
+            margin: -10px 0 20px;
+            line-height: 1.5
+        }
+
+        .form-actions {
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px
+        }
+
+        .pwd-note {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 25px;
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.7
+        }
+
+            .pwd-note ul {
+                margin: 7px 0 7px 20px
+            }
+
+        .pwd-form-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 18px;
+            gap: 18px
+        }
+
+            .pwd-form-row label {
+                width: 180px;
+                text-align: right;
+                font-weight: 600;
+                color: #334155;
+                font-size: 14px;
+                flex-shrink: 0
+            }
+
+        .pwd-input-wrapper {
+            position: relative;
+            width: 310px
+        }
+
+            .pwd-input-wrapper input {
+                width: 100%;
+                padding: 11px 40px 11px 13px;
+                border: 1px solid #cbd5e1;
+                border-radius: 7px
+            }
+
+        .eye-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #94a3b8
+        }
+
+        .pwd-strength {
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 5px;
+            border-radius: 5px;
+            background: #e2e8f0;
+            color: #475569;
+            min-width: 135px;
+            text-align: center
+        }
+
+        .strength-weak {
+            background: #fee2e2;
+            color: #991b1b
+        }
+
+        .strength-medium {
+            background: #fef9c3;
+            color: #854d0e
+        }
+
+        .strength-strong {
+            background: #dcfce7;
+            color: #166534
+        }
+
+        .attendance-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap
+        }
+
+        .btn-clock-in {
+            background: #10b981;
+            color: #fff
+        }
+
+        .btn-clock-out {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1
+        }
+
+        .log-list {
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #475569
+        }
+
+        .log-item {
+            display: flex;
+            align-items: center;
+            gap: 14px
+        }
+
+        .log-tag {
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 12px;
+            width: 80px;
+            text-align: center;
+            background: #dbeafe;
+            color: #1d4ed8
+        }
+
+            .log-tag.out {
+                background: #e2e8f0;
+                color: #475569
+            }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #0008;
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 15px
+        }
+
+        .modal-content {
+            background: #fff;
+            width: 650px;
+            max-width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 12px;
+            padding: 26px;
+            box-shadow: 0 10px 25px #0002
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px
+        }
+
+            .modal-header h3 {
+                font-size: 18px;
+                color: #0f172a
+            }
+
+        .close-btn {
+            border: 0;
+            background: none;
+            font-size: 20px;
+            color: #94a3b8;
+            cursor: pointer
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed
+        }
+
+        @media(max-width:950px) {
+            .sidebar {
+                width: 220px
+            }
+
+            .profile-body {
+                padding: 0 22px 30px
+            }
+
+            .profile-header-content {
+                padding: 0 25px
+            }
+
+            .info-row strong {
+                width: 115px
+            }
+        }
+
+        @media(max-width:650px) {
+            body {
+                height: auto;
+                min-height: 100vh;
+                overflow: auto
+            }
+
+            .sidebar {
+                display: none
+            }
+
+            .main-wrapper {
+                height: auto;
+                min-height: 100vh;
+                overflow: visible
+            }
+
+            .content-area {
+                overflow: visible
+            }
+
+            .profile-banner {
+                height: 180px;
+                margin: 10px 12px 0;
+                width: calc(100% - 24px)
+            }
+
+            .profile-header-content {
+                padding: 0 18px;
+                margin-top: -42px;
+                gap: 12px
+            }
+
+            .big-avatar {
+                width: 96px;
+                height: 96px;
+                font-size: 32px
+            }
+
+            .user-info-text h1 {
+                font-size: 21px
+            }
+
+            .user-info-text p {
+                font-size: 12px
+            }
+
+            .profile-body {
+                padding: 0 12px 24px
+            }
+
+            .card {
+                padding: 18px
+            }
+
+            .info-grid, .form-grid {
+                grid-template-columns: 1fr
+            }
+
+            .info-row {
+                gap: 8px
+            }
+
+                .info-row strong {
+                    width: 125px
+                }
+
+            .pwd-form-row {
+                display: block
+            }
+
+                .pwd-form-row label {
+                    display: block;
+                    width: auto;
+                    text-align: left;
+                    margin: 0 0 8px
+                }
+
+            .pwd-input-wrapper {
+                width: 100%
+            }
+
+            .pwd-strength {
+                display: inline-block;
+                margin: 10px 0 0
+            }
+
+            .top-header {
+                padding: 12px 16px
+            }
+        }
+
+        /* ===== Layout polish: consistent spacing and alignment ===== */
+        .content-area {
+            padding-bottom: 24px;
+        }
+
+        .profile-banner {
+            height: 245px;
+            border: 1px solid #dbeafe;
+            background: radial-gradient(circle at 82% 22%, rgba(255,255,255,.8), transparent 28%), linear-gradient(115deg, #dbeafe 0%, #eff6ff 48%, #e2e8f0 100%);
+        }
+
+        .profile-header-content {
+            max-width: 1540px;
+            margin-left: auto;
+            margin-right: auto;
+            padding-left: 48px;
+            padding-right: 48px;
+            margin-bottom: 32px;
+        }
+
+        .profile-body {
+            width: 100%;
+            max-width: 1540px;
+            margin: 0 auto;
+            padding-left: 48px;
+            padding-right: 48px;
+        }
+
+        .profile-tabs {
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+            padding-bottom: 14px;
+        }
+
+        .tab-btn {
+            min-height: 42px;
+            padding: 10px 20px;
+        }
+
+        .card {
+            padding: 32px;
+            border-radius: 14px;
+        }
+
+        .card-header {
+            min-height: 42px;
+            margin-bottom: 24px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 26px 0 18px;
+            padding: 0 0 11px;
+            border-bottom: 1px solid #e8edf4;
+            letter-spacing: .1px;
+        }
+
+            .section-heading:first-of-type {
+                margin-top: 4px;
+            }
+
+        .info-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 42px;
+            row-gap: 2px;
+        }
+
+        .info-row {
+            display: grid;
+            grid-template-columns: 20px minmax(125px, 150px) minmax(0, 1fr);
+            align-items: start;
+            gap: 11px;
+            min-height: 43px;
+            margin: 0;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+            line-height: 1.45;
+        }
+
+            .info-row strong {
+                width: auto;
+                font-weight: 600;
+                color: #475569;
+            }
+
+            .info-row span {
+                color: #0f172a;
+            }
+
+        .form-grid {
+            column-gap: 24px;
+            row-gap: 20px;
+        }
+
+        .form-group input, .form-group select {
+            min-height: 43px;
+            transition: border-color .18s, box-shadow .18s, background .18s;
+        }
+
+            .form-group input:focus, .form-group select:focus {
+                box-shadow: 0 0 0 3px rgba(59,130,246,.10);
+            }
+
+        .form-actions {
+            gap: 12px;
+        }
+
+        .btn {
+            min-height: 40px;
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        .pwd-note {
+            max-width: 900px;
+        }
+
+        #password-form {
+            max-width: 900px;
+        }
+
+        .pwd-form-row {
+            gap: 20px;
+        }
+
+            .pwd-form-row label {
+                width: 190px;
+            }
+
+        .pwd-input-wrapper {
+            width: min(340px, 100%);
+        }
+
+        #tab-bank form {
+            max-width: 950px;
+        }
+
+        #tab-bank .form-grid {
+            max-width: 900px;
+        }
+
+        #tab-attendance .attendance-actions {
+            margin-top: 8px;
+        }
+
+        #tab-attendance .log-list {
+            max-width: 650px;
+        }
+
+        @media (max-width: 1100px) {
+            .profile-body, .profile-header-content {
+                padding-left: 28px;
+                padding-right: 28px;
+            }
+
+            .info-grid {
+                column-gap: 24px;
+            }
+
+            .info-row {
+                grid-template-columns: 20px 125px minmax(0,1fr);
+            }
+        }
+
+        @media (max-width: 800px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .profile-body, .profile-header-content {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .profile-body {
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+
+            .profile-header-content {
+                padding-left: 18px;
+                padding-right: 18px;
+            }
+
+            .card {
+                padding: 20px 17px;
+            }
+
+            .card-header {
+                align-items: flex-start;
+            }
+
+            .info-row {
+                grid-template-columns: 19px 118px minmax(0,1fr);
+                gap: 8px;
+            }
+
+            .profile-tabs {
+                gap: 8px;
+            }
+
+            .tab-btn {
+                padding: 9px 13px;
+            }
+
+            .pwd-form-row {
+                display: block;
+            }
+
+                .pwd-form-row label {
+                    width: auto;
+                }
+        }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+    <aside class="sidebar" data-portal="employee"></aside>
+<script src="sidebar.js"></script>
+    <main class="main-wrapper">
+        <header class="top-header"><div style="display:flex;gap:15px;align-items:center"><a href="#" onclick="logout();return false" style="text-decoration:none;display:flex;align-items:center;gap:8px;padding:8px 16px;background:#fef2f2;border:1px solid #fecaca;color:#ef4444;border-radius:8px;font-size:13px;font-weight:600"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></div></header>
+        <section class="content-area">
+            <div class="profile-banner"></div>
+            <div class="profile-header-content"><div class="avatar-container"><div class="big-avatar" id="user-avatar"><span id="user-initial">EMP</span></div><button class="avatar-edit" type="button" title="Change profile photo" onclick="document.getElementById('avatar-file').click()"><i class="fa-solid fa-camera"></i></button><input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp" hidden></div><div class="user-info-text"><h1 id="user-name">Loading...</h1><p><span id="user-position">-</span> · <span id="user-department">-</span></p></div></div>
+            <div class="profile-body">
+                <div class="profile-tabs">
+                    <button class="tab-btn active" type="button" onclick="switchTab('personal',this)">Personal & Employment</button>
+                    <button class="tab-btn" type="button" onclick="switchTab('bank',this)">Bank Details</button>
+                    <button class="tab-btn" type="button" onclick="switchTab('password',this)">Change Password</button>
+                    <button class="tab-btn" type="button" onclick="switchTab('attendance',this)">Attendance</button>
+                </div>
+                <div id="tab-personal" class="tab-content active card">
+                    <div class="card-header"><h3>Personal & Employment Information</h3><button type="button" class="btn btn-primary" onclick="openEditModal()"><i class="fa-solid fa-pen"></i> Edit Personal Info</button></div>
+                    <div class="section-heading">Personal Information</div>
+                    <div class="info-grid">
+                        <div class="info-row"><i class="fa-regular fa-id-badge"></i><strong>Staff ID</strong><span id="v-staff-id">-</span></div>
+                        <div class="info-row"><i class="fa-regular fa-user"></i><strong>Full Name</strong><span id="v-name">-</span></div>
+                        <div class="info-row"><i class="fa-regular fa-envelope"></i><strong>Email</strong><span id="v-email">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-venus-mars"></i><strong>Gender</strong><span id="v-gender">-</span></div>
+                        <div class="info-row"><i class="fa-regular fa-address-card"></i><strong>IC Number</strong><span id="v-ic">-</span></div>
+                        <div class="info-row"><i class="fa-regular fa-calendar"></i><strong>Date of Birth</strong><span id="v-dob">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-flag"></i><strong>Nationality</strong><span id="v-nationality">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-phone"></i><strong>Phone</strong><span id="v-phone">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-location-dot"></i><strong>Address</strong><span id="v-address">-</span></div>
+                    </div>
+                    <div class="section-heading">Emergency Contact</div>
+                    <div class="info-grid">
+                        <div class="info-row"><i class="fa-solid fa-user-shield"></i><strong>Contact Name</strong><span id="v-emergency-name">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-phone-volume"></i><strong>Contact Phone</strong><span id="v-emergency-phone">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-people-arrows-left-right"></i><strong>Relationship</strong><span id="v-emergency-relationship">-</span></div>
+                    </div>
+                    <div class="section-heading">Employment Information</div>
+                    <div class="info-grid">
+                        <div class="info-row"><i class="fa-solid fa-user-tag"></i><strong>Role</strong><span id="v-role">-</span></div>
+                        <div class="info-row"><i class="fa-regular fa-calendar-check"></i><strong>Join Date</strong><span id="v-join-date">-</span></div>
+                        <div class="info-row"><i class="fa-regular fa-building"></i><strong>Department</strong><span id="v-department">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-briefcase"></i><strong>Position</strong><span id="v-position">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-clock"></i><strong>Employment Type</strong><span id="v-employment-type">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-circle-check"></i><strong>Employment Status</strong><span id="v-employment-status">-</span></div>
+                        <div class="info-row"><i class="fa-regular fa-calendar-plus"></i><strong>Account Created</strong><span id="v-created-at">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-user-tie"></i><strong>Manager ID</strong><span id="v-manager-id">-</span></div>
+                        <div class="info-row"><i class="fa-solid fa-file-circle-check"></i><strong>Update Status</strong><span id="v-update-status">-</span></div>
+                        <div class="info-row" id="resignation-date-row"><i class="fa-regular fa-calendar-xmark"></i><strong>Resignation Date</strong><span id="v-resignation-date">-</span></div>
+                        <div class="info-row" id="resignation-reason-row"><i class="fa-regular fa-comment"></i><strong>Resignation Reason</strong><span id="v-resignation-reason">-</span></div>
+                    </div>
+                    <p class="form-note">Password is never displayed on the profile page. For security, only use the Change Password tab.</p>
+                </div>
+
+                <div id="tab-bank" class="tab-content card">
+                    <div class="card-header"><h3>Bank Account Information</h3><button id="btn-edit-bank" type="button" class="btn btn-primary" onclick="enableBankEdit()"><i class="fa-solid fa-pen"></i> Edit Bank Details</button></div>
+                    <p class="form-note">Your IC number is part of your personal information and is shown under Personal & Employment, not here.</p>
+                    <form id="bank-form">
+                        <div class="form-grid">
+                            <div class="form-group"><label for="bank-name">Bank Name</label><select id="bank-name" disabled><option value="">Select Bank</option><option>Maybank</option><option>Public Bank</option><option>CIMB Bank</option><option>RHB Bank</option><option>Hong Leong Bank</option><option>AmBank</option><option>OCBC Bank</option><option>UOB</option><option>Bank Islam</option><option>BSN</option><option>Other</option></select></div>
+                            <div class="form-group"><label for="bank-account">Bank Account Number</label><input id="bank-account" type="text" autocomplete="off" disabled></div>
+                        </div><div id="bank-actions" class="form-actions" style="display:none"><button type="button" class="btn btn-cancel" onclick="cancelBankEdit()">Cancel</button><button type="submit" class="btn btn-primary">Save Bank Details</button></div>
+                    </form>
+                </div>
+
+                <div id="tab-password" class="tab-content card">
+                    <h3 style="font-size:18px;color:#0f172a;margin-bottom:18px">Change Password</h3>
+                    <div class="pwd-note"><strong><i class="fa-solid fa-circle-info"></i> Password requirements</strong><ul><li>At least 8 characters</li><li>At least 1 alphabet</li><li>At least 1 number</li><li>At least 1 special character</li></ul>Keep your password private and do not share it with anyone.</div>
+                    <form id="password-form">
+                        <div class="pwd-form-row"><label for="curr-pwd">Current Password</label><div class="pwd-input-wrapper"><input type="password" id="curr-pwd" required autocomplete="current-password"><i class="fa-regular fa-eye eye-icon" onclick="togglePassword('curr-pwd',this)"></i></div></div>
+                        <div class="pwd-form-row"><label for="new-pwd">New Password</label><div class="pwd-input-wrapper"><input type="password" id="new-pwd" required autocomplete="new-password" oninput="checkPasswordStrength()"><i class="fa-regular fa-eye eye-icon" onclick="togglePassword('new-pwd',this)"></i></div><span id="pwd-strength-box" class="pwd-strength">Password Strength</span></div>
+                        <div class="pwd-form-row"><label for="confirm-pwd">Confirm Password</label><div class="pwd-input-wrapper"><input type="password" id="confirm-pwd" required autocomplete="new-password"><i class="fa-regular fa-eye eye-icon" onclick="togglePassword('confirm-pwd',this)"></i></div></div>
+                        <div class="form-actions"><button type="reset" class="btn btn-secondary" onclick="setTimeout(checkPasswordStrength,0)">Reset</button><button type="submit" class="btn btn-primary">Save Password</button></div>
+                    </form>
+                </div>
+
+                <div id="tab-attendance" class="tab-content card">
+                    <h3 style="font-size:18px;color:#0f172a;margin-bottom:10px">Attendance</h3><p class="form-note">Today: <span id="today-date"></span></p>
+                    <div class="attendance-actions"><button id="btn-clock-in" type="button" class="btn btn-clock-in"><i class="fa-solid fa-arrow-right-to-bracket"></i> Clock In</button><button id="btn-clock-out" type="button" class="btn btn-clock-out"><i class="fa-regular fa-clock"></i> Clock Out</button></div>
+                    <div style="margin-top:25px;border-top:1px solid #e2e8f0;padding-top:20px"><strong style="font-size:14px;color:#334155">Today's Log</strong><div id="today-log" class="log-list"><span style="color:#94a3b8">No logs today.</span></div></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="edit-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Edit Personal Information</h3><button type="button" class="close-btn" onclick="closeEditModal()"><i class="fa-solid fa-xmark"></i></button></div>
+            <p class="form-note">Staff ID, role, employment details and account status are managed by HR and cannot be changed here.</p>
+            <form id="personal-form">
+                <div class="form-grid">
+                    <div class="form-group"><label for="edit-name">Full Name</label><input id="edit-name" required></div>
+                    <div class="form-group"><label for="edit-email">Email</label><input id="edit-email" type="email" disabled></div>
+                    <div class="form-group"><label for="edit-gender">Gender</label><select id="edit-gender"><option value="">Select Gender</option><option>Male</option><option>Female</option></select></div>
+                    <div class="form-group"><label for="edit-ic">IC Number</label><input id="edit-ic"></div>
+                    <div class="form-group"><label for="edit-dob">Date of Birth</label><input id="edit-dob" type="date"></div>
+                    <div class="form-group"><label for="edit-nationality">Nationality</label><input id="edit-nationality"></div>
+                    <div class="form-group"><label for="edit-phone">Phone Number</label><input id="edit-phone"></div>
+                    <div class="form-group"><label for="edit-address">Address</label><input id="edit-address"></div>
+                    <div class="form-group"><label for="edit-emergency-name">Emergency Contact Name</label><input id="edit-emergency-name"></div>
+                    <div class="form-group"><label for="edit-emergency-phone">Emergency Contact Phone</label><input id="edit-emergency-phone"></div>
+                    <div class="form-group"><label for="edit-emergency-relationship">Relationship</label><input id="edit-emergency-relationship"></div>
+                </div>
+                <div class="form-actions"><button type="button" class="btn btn-cancel" onclick="closeEditModal()">Cancel</button><button type="submit" class="btn btn-primary">Save Personal Info</button></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE=PH_ORIGIN;
+        let loggedInUser=null;
+        try{loggedInUser=JSON.parse(localStorage.getItem('loggedInUser')||'null')}catch(e){console.error('Invalid login session',e)}
+        const currentStaffId=loggedInUser?.staffId||loggedInUser?.staff_id||null;
+        if(!loggedInUser||!currentStaffId){showAppPopup('Your session has expired. Please log in again.','warning','Session Expired',()=>window.location.replace('index.html'));throw new Error('No valid login session')}
+
+        const fields={
+        'v-staff-id':'staff_id','v-name':'name','v-email':'email','v-gender':'gender','v-ic':'ic_number',
+        'v-dob':'date_of_birth','v-nationality':'nationality','v-phone':'phone','v-address':'address',
+        'v-emergency-name':'emergency_contact_name','v-emergency-phone':'emergency_contact_phone',
+        'v-emergency-relationship':'emergency_contact_relationship','v-role':'role','v-join-date':'join_date',
+        'v-department':'department','v-position':'position','v-employment-type':'employment_type',
+        'v-employment-status':'employment_status','v-created-at':'created_at','v-manager-id':'manager_id',
+        'v-update-status':'update_status','v-resignation-date':'resignation_date','v-resignation-reason':'resignation_reason'
+        };
+        function displayValue(value){if(value===null||value===undefined||value==='')return 'Not Set';return value}
+        function formatDate(value){if(!value)return 'Not Set';const d=new Date(value);return Number.isNaN(d.getTime())?value:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
+        async function readApiResponse(response){let data;try{data=await response.json()}catch(e){throw new Error('The server returned an invalid response.')}if(!response.ok||data.error)throw new Error(data.error||data.message||`Request failed (${response.status})`);return data}
+        function switchTab(id,button){document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');button.classList.add('active')}
+        function setInput(id,value){document.getElementById(id).value=value??''}
+        function setPersonalForm(data){
+        setInput('edit-name',data.name);setInput('edit-email',data.email);setInput('edit-gender',data.gender);
+        setInput('edit-ic',data.ic_number);setInput('edit-dob',data.date_of_birth?String(data.date_of_birth).slice(0,10):'');
+        setInput('edit-nationality',data.nationality);setInput('edit-phone',data.phone);setInput('edit-address',data.address);
+        setInput('edit-emergency-name',data.emergency_contact_name);setInput('edit-emergency-phone',data.emergency_contact_phone);
+        setInput('edit-emergency-relationship',data.emergency_contact_relationship);
+        }
+        async function loadProfile(){
+        try{
+        const response=await fetch(`${API_BASE}/api/profile/${encodeURIComponent(currentStaffId)}`);
+        const data=await readApiResponse(response);
+        Object.entries(fields).forEach(([id,key])=>{document.getElementById(id).innerText=(key==='date_of_birth'||key==='join_date'||key==='created_at'||key==='resignation_date')?formatDate(data[key]):key==='role'?({hr:'HR',employee:'Employee',executive:'Executive',director:'Director'}[String(data.role||'').toLowerCase().trim()]||displayValue(data.role)):displayValue(data[key])});
+        document.getElementById('user-name').innerText=data.name||loggedInUser.name||'Employee';
+        document.getElementById('user-position').innerText=data.position||'Not Set';
+        document.getElementById('user-department').innerText=data.department||'Not Set';
+        const initials=(data.name||loggedInUser.name||'Employee').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+        const avatar=document.getElementById('user-avatar');avatar.style.backgroundImage='none';
+        document.getElementById('user-initial').innerText=initials;
+        if(data.profile_photo&&data.profile_photo!=='default.png'){avatar.style.backgroundImage=`url('${API_BASE}/uploads/${encodeURIComponent(data.profile_photo)}?t=${Date.now()}')`;document.getElementById('user-initial').style.display='none'}else document.getElementById('user-initial').style.display='block';
+        setPersonalForm(data);
+        setInput('bank-name',data.bank_name);setInput('bank-account',data.bank_account);
+        document.getElementById('resignation-date-row').style.display=data.resignation_date?'flex':'none';
+        document.getElementById('resignation-reason-row').style.display=data.resignation_reason?'flex':'none';
+        }catch(error){console.error(error);alert('Unable to load profile: '+error.message)}
+        }
+        loadProfile();
+        document.getElementById('avatar-file').addEventListener('change',async e=>{
+            const file=e.target.files[0];e.target.value='';if(!file)return;
+            if(!/^image\/(png|jpe?g|webp)$/.test(file.type))return alert('Please choose a JPG, PNG or WEBP image.');
+            if(file.size>5*1024*1024)return alert('The image is larger than 5MB.');
+            const fd=new FormData();fd.append('avatar',file);
+            try{
+                const r=await fetch(`${API_BASE}/api/upload-avatar/${encodeURIComponent(currentStaffId)}`,{method:'POST',body:fd});
+                const d=await r.json().catch(()=>({}));
+                if(!r.ok)throw new Error(d.error||'Upload failed');
+                try{const u=JSON.parse(localStorage.getItem('loggedInUser')||'{}');u.profile_photo=d.photo;localStorage.setItem('loggedInUser',JSON.stringify(u))}catch(_){}
+                await loadProfile();
+            }catch(err){alert('Could not upload the photo: '+err.message)}
+        });
+
+        function openEditModal(){document.getElementById('edit-modal').style.display='flex'}
+        function closeEditModal(){document.getElementById('edit-modal').style.display='none'}
+        document.getElementById('personal-form').addEventListener('submit',async function(e){
+        e.preventDefault();
+        const payload={
+        name:document.getElementById('edit-name').value.trim(),
+        gender:document.getElementById('edit-gender').value,
+        ic_number:document.getElementById('edit-ic').value.trim(),
+        date_of_birth:document.getElementById('edit-dob').value||null,
+        nationality:document.getElementById('edit-nationality').value.trim(),
+        phone:document.getElementById('edit-phone').value.trim(),
+        address:document.getElementById('edit-address').value.trim(),
+        emergency_contact_name:document.getElementById('edit-emergency-name').value.trim(),
+        emergency_contact_phone:document.getElementById('edit-emergency-phone').value.trim(),
+        emergency_contact_relationship:document.getElementById('edit-emergency-relationship').value.trim()
+        };
+        const button=this.querySelector('button[type=submit]');button.disabled=true;button.textContent='Saving...';
+        try{const r=await fetch(`${API_BASE}/api/profile/${encodeURIComponent(currentStaffId)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const _d=await readApiResponse(r);alert(_d.pendingReview&&_d.pendingReview.length?(_d.message||'Sent to HR for review.'):'Personal information updated successfully.'+(_d.message&&/review/i.test(_d.message)?' '+_d.message:''));closeEditModal();await loadProfile()}
+        catch(error){alert('Unable to update personal information: '+error.message)}
+        finally{button.disabled=false;button.textContent='Save Personal Info'}
+        });
+
+        function enableBankEdit(){['bank-name','bank-account'].forEach(id=>document.getElementById(id).disabled=false);document.getElementById('btn-edit-bank').style.display='none';document.getElementById('bank-actions').style.display='flex'}
+        function cancelBankEdit(){['bank-name','bank-account'].forEach(id=>document.getElementById(id).disabled=true);document.getElementById('btn-edit-bank').style.display='inline-block';document.getElementById('bank-actions').style.display='none';loadProfile()}
+        document.getElementById('bank-form').addEventListener('submit',async function(e){
+        e.preventDefault();const button=this.querySelector('button[type=submit]');button.disabled=true;button.textContent='Saving...';
+        try{const payload={bank_name:document.getElementById('bank-name').value,bank_account:document.getElementById('bank-account').value.trim()};const r=await fetch(`${API_BASE}/api/profile/${encodeURIComponent(currentStaffId)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const _d=await readApiResponse(r);alert(_d.pendingReview&&_d.pendingReview.length?(_d.message||'Sent to HR for review.'):'Bank details updated successfully.');cancelBankEdit()}
+        catch(error){alert('Unable to update bank details: '+error.message)}
+        finally{button.disabled=false;button.textContent='Save Bank Details'}
+        });
+
+        function togglePassword(id,icon){const input=document.getElementById(id),show=input.type==='password';input.type=show?'text':'password';icon.classList.toggle('fa-eye',!show);icon.classList.toggle('fa-eye-slash',show)}
+        function checkPasswordStrength(){const p=document.getElementById('new-pwd').value,b=document.getElementById('pwd-strength-box');const score=[/[a-zA-Z]/.test(p),/[0-9]/.test(p),/[!@#$%^&*(),.?":{}|<>]/.test(p),p.length>=8].filter(Boolean).length;b.className='pwd-strength';if(!p)b.textContent='Password Strength';else if(score<=2){b.textContent='Strength: LOW';b.classList.add('strength-weak')}else if(score===3){b.textContent='Strength: MEDIUM';b.classList.add('strength-medium')}else{b.textContent='Strength: HIGH';b.classList.add('strength-strong')}}
+        document.getElementById('password-form').addEventListener('submit',async function(e){
+        e.preventDefault();const currentPassword=document.getElementById('curr-pwd').value,newPassword=document.getElementById('new-pwd').value,confirmPassword=document.getElementById('confirm-pwd').value;
+        if(newPassword!==confirmPassword)return alert('New password and confirmation do not match.');
+        if(newPassword.length<8||!/[a-zA-Z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[!@#$%^&*(),.?":{}|<>]/.test(newPassword))return alert('Password does not meet the requirements.');
+        if(currentPassword===newPassword)return alert('New password must be different from current password.');
+        const button=this.querySelector('button[type=submit]');button.disabled=true;button.textContent='Saving...';
+        try{const r=await fetch(`${API_BASE}/api/profile/${encodeURIComponent(currentStaffId)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentPassword,newPassword})});await readApiResponse(r);alert('Password updated successfully.');this.reset();checkPasswordStrength()}
+        catch(error){alert('Unable to update password: '+error.message)}
+        finally{button.disabled=false;button.textContent='Save Password'}
+        });
+
+        document.getElementById('today-date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+        function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+        async function loadAttendance(){
+        try{const r=await fetch(`${API_BASE}/api/attendance/today/${encodeURIComponent(currentStaffId)}`),data=await readApiResponse(r),log=document.getElementById('today-log');
+        if(data.record){log.innerHTML=`${data.record.clock_in?`<div class="log-item"><span class="log-tag">Clock In</span><span>${escapeHtml(data.record.clock_in)}</span></div>`:''}${data.record.clock_out?`<div class="log-item"><span class="log-tag out">Clock Out</span><span>${escapeHtml(data.record.clock_out)}</span></div>`:''}`||'<span>No logs today.</span>'}
+        else log.innerHTML='<span style="color:#94a3b8">No logs today.</span>';
+        }catch(error){document.getElementById('today-log').innerHTML='<span style="color:#dc2626">Unable to load attendance.</span>';console.error(error)}
+        }
+        loadAttendance();
+        async function attendanceAction(action,id){const button=document.getElementById(id);button.disabled=true;try{const r=await fetch(`${API_BASE}/api/attendance/${action}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({staffId:currentStaffId})}),data=await readApiResponse(r);const out=action==='clock-out';const late=/late/i.test(data.message||'');showAppPopup(data.message||(out?'Your clock-out has been recorded successfully.':'Your clock-in has been recorded successfully.'),late?'warning':'success',out?'Clocked Out Successfully':(late?'Clocked In — Late':'Clocked In Successfully'));await loadAttendance()}catch(error){showAppPopup(error.message||'Unable to connect to the server.','error',action==='clock-out'?'Clock Out Failed':'Clock In Failed')}finally{button.disabled=false}}
+        document.getElementById('btn-clock-in').addEventListener('click',()=>attendanceAction('clock-in','btn-clock-in'));
+        document.getElementById('btn-clock-out').addEventListener('click',()=>attendanceAction('clock-out','btn-clock-out'));
+
+        function logout(){localStorage.removeItem('loggedInUser');window.location.href='index.html'}
+    </script>
+</body>
+</html>

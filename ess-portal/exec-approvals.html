@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Corrections & Claims - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="executive" data-active="exec-approvals.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Corrections & Claims</h1><p id="sub">Attendance corrections and expense claims from your team. Approved claims go to HR for payment.</p></div><div id="headAct"></div></div>
+        <div class="tabs" id="tabs"><button class="active" data-t="c">Attendance corrections</button><button data-t="e">Expense claims</button></div>
+        <div class="card table-container" style="padding:0;overflow:auto"><table><thead id="th"></thead><tbody id="rows"></tbody></table></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['executive','director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+let tab = 'c';
+const mon = v => 'RM ' + Number(v).toFixed(2);
+async function load() {
+    $('rows').innerHTML = `<tr><td colspan="6"><div class="loading-message">Loading…</div></td></tr>`;
+    try {
+        if (tab === 'c') {
+            const d = await PHX.api('/api/exec/corrections');
+            $('th').innerHTML = '<tr><th>Employee</th><th>Date</th><th>Current → Requested</th><th>Reason</th><th>Status</th><th></th></tr>';
+            $('rows').innerHTML = d.requests.length ? d.requests.map(r => `<tr><td><b>${esc(r.name)}</b><div style="font-size:12px;color:var(--ph-muted)">${esc(r.department || '')}</div></td><td>${esc(PHX.fmtDate(r.work_date))}</td>
+                <td style="font-size:13px">In ${esc(String(r.cur_in || '--').slice(0, 5))} → <b>${esc(String(r.req_clock_in || r.cur_in || '--').slice(0, 5))}</b><br>Out ${esc(String(r.cur_out || '--').slice(0, 5))} → <b>${esc(String(r.req_clock_out || r.cur_out || '--').slice(0, 5))}</b></td><td>${esc(r.reason)}</td><td>${PHX.statusPill(r.status)}</td>
+                <td>${r.status === 'Pending' ? `<button class="btn btn-ok btn-sm" data-k="c" data-id="${r.id}" data-d="Approved">Approve</button> <button class="btn btn-danger btn-sm" data-k="c" data-id="${r.id}" data-d="Rejected">Reject</button>` : ''}</td></tr>`).join('') : `<tr><td colspan="6">${empty('No correction requests.')}</td></tr>`;
+        } else {
+            const d = await PHX.api('/api/exec/claims');
+            $('th').innerHTML = '<tr><th>Employee</th><th>Claim</th><th>Amount</th><th>Receipt</th><th>Status</th><th></th></tr>';
+            $('rows').innerHTML = d.claims.length ? d.claims.map(c => `<tr><td><b>${esc(c.name)}</b><div style="font-size:12px;color:var(--ph-muted)">${esc(c.department || '')}</div></td><td>${esc(c.claim_type)}<div style="font-size:12px;color:var(--ph-muted)">${esc(PHX.fmtDate(c.claim_date))} · ${esc(c.description || '')}</div></td><td><b>${mon(c.amount)}</b></td>
+                <td><a href="${esc(PH_ORIGIN + '/' + c.receipt_path)}" target="_blank" rel="noopener" style="color:#4f46e5">View</a></td><td>${PHX.statusPill(c.status)}</td>
+                <td>${c.status === 'Pending Manager' ? `<button class="btn btn-ok btn-sm" data-k="e" data-id="${c.id}" data-d="Approved">Approve</button> <button class="btn btn-danger btn-sm" data-k="e" data-id="${c.id}" data-d="Rejected">Reject</button>` : ''}</td></tr>`).join('') : `<tr><td colspan="6">${empty('No claims.')}</td></tr>`;
+        }
+    } catch (e) { $('rows').innerHTML = `<tr><td colspan="6">${err(e)}</td></tr>`; }
+}
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b)); tab = b.dataset.t; load(); };
+$('rows').onclick = async e => {
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    const v = await PHX.modal(b.dataset.d === 'Approved' ? 'Approve' : 'Reject', [{ name: 'note', label: 'Note (optional)', type: 'textarea' }], b.dataset.d === 'Approved' ? 'Approve' : 'Reject');
+    if (!v) return;
+    try { const r = await PHX.api('/api/exec/' + (b.dataset.k === 'c' ? 'corrections/' : 'claims/') + b.dataset.id, { method: 'PUT', body: { status: b.dataset.d, note: v.note } }); PHX.toast(r.message || 'Done.'); load(); } catch (x) { PHX.toast(x.message, 'error'); }
+};
+load();
+}
+</script>
+</body>
+</html>

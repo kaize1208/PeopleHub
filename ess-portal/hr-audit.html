@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Audit Log - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr" data-active="hr-audit.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Audit Log</h1><p id="sub">Who changed what and when: salary, roles, leave, KPI, profiles and more. Entries cannot be edited.</p></div><div id="headAct"></div></div>
+        <div class="toolbar"><select id="ent"><option value="">All areas</option></select><input id="q" placeholder="Search person, ID or value"><input type="date" id="from"><input type="date" id="to"><button class="btn" id="go"><i class="fa-solid fa-magnifying-glass"></i> Search</button></div>
+        <div class="card table-container" style="padding:0;overflow:auto"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Area</th><th>Record</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['hr','hr_admin'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+let logs = [];
+const pj = s => { try { return JSON.parse(s); } catch (e) { return null; } };
+async function load() {
+    $('rows').innerHTML = `<tr><td colspan="6"><div class="loading-message">Loading…</div></td></tr>`;
+    const p = new URLSearchParams(); if ($('ent').value) p.set('entity', $('ent').value); if ($('q').value.trim()) p.set('q', $('q').value.trim()); if ($('from').value) p.set('from', $('from').value); if ($('to').value) p.set('to', $('to').value);
+    try {
+        const d = await PHX.api('/api/hr/audit?' + p); logs = d.logs;
+        if ($('ent').options.length === 1) $('ent').innerHTML += d.entities.map(x => `<option>${esc(x)}</option>`).join('');
+        $('rows').innerHTML = logs.length ? logs.map((l, i) => `<tr><td style="white-space:nowrap">${esc(new Date(l.at).toLocaleString('en-GB'))}</td><td><b>${esc(l.actor_name || l.actor_id || 'Unknown')}</b><div style="font-size:11px;color:var(--ph-muted)">${esc(l.actor_role || '')}</div></td>
+            <td>${esc(l.action || l.method)}</td><td><span class="chip">${esc(l.entity)}</span></td><td>${esc(l.entity_id || '-')}</td><td><button class="btn btn-sm" data-i="${i}">Details</button></td></tr>`).join('') : `<tr><td colspan="6">${empty('No log entries match.')}</td></tr>`;
+    } catch (e) { $('rows').innerHTML = `<tr><td colspan="6">${err(e)}</td></tr>`; }
+}
+$('go').onclick = load;
+$('rows').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const l = logs[b.dataset.i], bf = pj(l.before_json) || {}, af = pj(l.after_json) || {};
+    const keys = [...new Set([...Object.keys(bf), ...Object.keys(af)])];
+    const rowsH = keys.map(k => { const a = bf[k], c = af[k], ch = JSON.stringify(a) !== JSON.stringify(c); const show = v => v === undefined ? '<span style="color:#94a3b8">-</span>' : esc(typeof v === 'object' ? JSON.stringify(v) : v); return `<tr style="${ch ? 'background:#fffbeb' : ''}"><td><b>${esc(k)}</b></td><td>${show(a)}</td><td>${show(c)}</td></tr>`; }).join('');
+    const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.45)';
+    ov.innerHTML = `<div style="background:#fff;width:min(720px,100%);max-height:90vh;overflow:auto;border-radius:14px;padding:24px"><h3 style="margin:0 0 4px">${esc(l.action || l.method)}</h3><div style="font-size:12px;color:var(--ph-muted);margin-bottom:14px">${esc(l.actor_name || '')} · ${esc(new Date(l.at).toLocaleString('en-GB'))} · ${esc(l.method)} ${esc(l.path)} · IP ${esc(l.ip || '-')}</div>
+        ${keys.length ? `<table><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>${rowsH}</tbody></table>` : empty('No field details were recorded for this action.')}<div style="text-align:right;margin-top:14px"><button class="btn">Close</button></div></div>`;
+    ov.onclick = x => { if (x.target === ov || x.target.tagName === 'BUTTON') ov.remove(); }; document.body.appendChild(ov); };
+load();
+}
+</script>
+</body>
+</html>

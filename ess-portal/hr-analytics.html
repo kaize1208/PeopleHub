@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workforce Analytics - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <style>
+        .head-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+        .head-actions select{min-height:40px}
+        .person{font-weight:600;color:var(--ph-heading)}
+        .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+        .tag.high{background:#fee2e2;color:#991b1b}.tag.medium{background:#fef3c7;color:#92400e}.tag.low{background:#dcfce7;color:#166534}.tag.na{background:#f1f5f9;color:#475569}
+        .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+        .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:20px}
+        .chart-box{position:relative;height:260px}
+        .banner{padding:12px 16px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;margin-bottom:16px}
+        .legend{display:flex;flex-direction:column;gap:8px;font-size:13px;justify-content:center}
+        .legend div{display:flex;justify-content:space-between;gap:10px;color:#475569}
+        .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+        .meter{display:flex;align-items:center;gap:10px;min-width:130px}
+        .meter .track{flex:1;height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+        .meter .fill{height:100%;border-radius:999px}
+        .meter b{min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+        .hint{font-size:12px;color:var(--ph-muted);margin-top:10px}
+        @media(max-width:1000px){.grid-2,.grid-3{grid-template-columns:1fr}}
+    </style>
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+<main class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-header">
+            <div>
+                <h1>Workforce Analytics</h1>
+                <p class="muted">Headcount, real turnover, tenure, attendance and risk across the organisation</p>
+            </div>
+            <div class="head-actions">
+                <select id="deptSel" class="filter-select" aria-label="Department"><option value="">All departments</option></select>
+                <select id="monthsSel" class="filter-select" aria-label="Period">
+                    <option value="6">Last 6 months</option><option value="12" selected>Last 12 months</option><option value="24">Last 24 months</option>
+                </select>
+                <span id="export-host"></span>
+            </div>
+        </div>
+
+        <div id="errorMessage" class="empty error" style="display:none;margin-bottom:18px"></div>
+        <div id="noteBanner"></div>
+        <div id="takeaways"></div>
+        <div class="stats" id="stats" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))"><div class="loading-message">Loading analytics...</div></div>
+
+        <div id="body" style="display:none">
+            <div class="grid-2">
+                <div class="card"><h3>Headcount &amp; Movement</h3><p class="sub">Month-end headcount, with hires and leavers</p><div class="chart-box"><canvas id="cHead"></canvas></div></div>
+                <div class="card"><h3>Turnover Rate</h3><p class="sub">Leavers ÷ average headcount, per month (actual resignations)</p><div class="chart-box"><canvas id="cTurn"></canvas></div></div>
+            </div>
+            <div class="grid-3">
+                <div class="card"><h3>Department Mix</h3><p class="sub">Active employees</p><div style="display:flex;align-items:center;gap:12px"><div style="height:170px;width:50%;position:relative"><canvas id="cDept"></canvas></div><div class="legend" id="deptLegend" style="width:50%"></div></div></div>
+                <div class="card"><h3>Tenure</h3><p class="sub">How long active employees have been here</p><div class="chart-box" style="height:190px"><canvas id="cTenure"></canvas></div></div>
+                <div class="card"><h3>Current Risk Levels</h3><p class="sub">Composite turnover risk</p><div class="chart-box" style="height:190px"><canvas id="cRisk"></canvas></div></div>
+            </div>
+            <div class="grid-2">
+                <div class="card"><h3>Attendance Health</h3><p class="sub">Late arrivals (%) and average working hours per day</p><div class="chart-box"><canvas id="cAtt"></canvas></div></div>
+                <div class="card"><h3>Leave Taken</h3><p class="sub">Approved leave days per month</p><div class="chart-box"><canvas id="cLeave"></canvas></div></div>
+            </div>
+            <div class="grid-2">
+                <div class="card"><h3>Why People Leave</h3><p class="sub">Recorded resignation reasons in this period</p><div id="reasons"></div></div>
+                <div class="card"><h3>Department Scorecard</h3><p class="sub">Retention and risk by department</p><div class="table-wrap"><table><thead><tr><th>Department</th><th>Staff</th><th>Left</th><th>Turnover</th><th>Avg tenure</th><th>Avg risk</th></tr></thead><tbody id="deptBody"></tbody></table></div></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="export.js"></script>
+<script>
+const API = PH_ORIGIN;
+if (!localStorage.getItem('loggedInUser')) window.location.href = 'index.html';
+function logout() { localStorage.removeItem('loggedInUser'); window.location.href = 'index.html'; }
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+const fx = v => v === null || v === undefined ? '-' : Number(v).toFixed(1);
+const COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#0ea5e9', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316'];
+let charts = {}, FIRST = true;
+
+function draw(id, cfg) {
+    if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+    const el = document.getElementById(id); if (!el) return;
+    if (typeof Chart === 'undefined') { el.parentElement.innerHTML = '<div class="empty">Chart could not be loaded. Check your internet connection.</div>'; return; }
+    cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }, cfg.options || {});
+    charts[id] = new Chart(el.getContext('2d'), cfg);
+}
+const mlabel = l => { const [y, m] = l.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); };
+
+async function load() {
+    const err = document.getElementById('errorMessage'); err.style.display = 'none';
+    const dept = document.getElementById('deptSel').value, months = document.getElementById('monthsSel').value;
+    let d;
+    try {
+        const res = await fetch(`${API}/api/hr/analytics/overview?months=${months}&dept=${encodeURIComponent(dept)}`);
+        d = await res.json();
+        if (!res.ok || !d.success) throw new Error(d.error || 'Unable to load analytics.');
+    } catch (e) {
+        err.textContent = 'Unable to load analytics: ' + (e.message === 'Failed to fetch' ? 'cannot reach the server.' : e.message);
+        err.style.display = 'block'; document.getElementById('stats').innerHTML = ''; return;
+    }
+    if (FIRST) { document.getElementById('deptSel').innerHTML += d.departments.map(x => `<option>${esc(x)}</option>`).join(''); FIRST = false; document.getElementById('deptSel').value = dept; }
+    render(d);
+}
+
+function render(d) {
+    const s = d.summary, t = d.trend, labels = t.labels.map(mlabel);
+    document.getElementById('noteBanner').innerHTML = s.resigned_without_date
+        ? `<div class="banner"><i class="fa-solid fa-circle-info"></i> ${s.resigned_without_date} resigned employee(s) have no resignation date, so they are not counted in monthly turnover. Mark resignations from <b>AI Turnover Prediction → Follow-up → Resigned</b> to record the date automatically.</div>` : '';
+    document.getElementById('stats').innerHTML = `
+        <div class="stat-card"><div class="stat-icon" style="background:#eff6ff;color:#3b82f6"><i class="fa-solid fa-users"></i></div><div class="stat-info"><h3>Active Headcount</h3><div class="value">${s.headcount}</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#f0fdf4;color:#22c55e"><i class="fa-solid fa-user-plus"></i></div><div class="stat-info"><h3>New Hires (${d.months}m)</h3><div class="value">${s.new_hires}</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#fef2f2;color:#ef4444"><i class="fa-solid fa-user-minus"></i></div><div class="stat-info"><h3>Leavers (${d.months}m)</h3><div class="value">${s.leavers}</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#fffbeb;color:#f59e0b"><i class="fa-solid fa-percent"></i></div><div class="stat-info"><h3>Turnover (${d.months}m)</h3><div class="value">${fx(s.turnover_rate)}%</div></div></div>`;
+    {
+        const lr = (d.attendance.late_rate || []).filter(v => v !== null && v !== undefined), lastLate = lr.length ? lr[lr.length - 1] : null;
+        const tn = d.department_table.filter(x => x.avg_tenure !== null && x.headcount > 0), avgT = tn.length ? tn.reduce((a, x) => a + x.avg_tenure * x.headcount, 0) / tn.reduce((a, x) => a + x.headcount, 0) : null;
+        document.getElementById('stats').insertAdjacentHTML('beforeend', `
+        <div class="stat-card"><div class="stat-icon" style="background:#f5f3ff;color:#7c3aed"><i class="fa-solid fa-hourglass-half"></i></div><div class="stat-info"><h3>Avg Tenure</h3><div class="value">${avgT === null ? '-' : avgT.toFixed(1) + ' y'}</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#fff7ed;color:#ea580c"><i class="fa-regular fa-clock"></i></div><div class="stat-info"><h3>Late Rate (latest month)</h3><div class="value">${lastLate === null ? '-' : fx(lastLate) + '%'}</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#fef2f2;color:#dc2626"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="stat-info"><h3>High-risk Employees</h3><div class="value">${d.risk_levels.High || 0}</div></div></div>`);
+    }
+    renderTakeaways(d);
+    document.getElementById('body').style.display = 'block';
+
+    draw('cHead', { data: { labels, datasets: [
+        { type: 'line', label: 'Headcount', data: t.headcount, borderColor: COLORS[0], backgroundColor: COLORS[0], tension: .3, borderWidth: 2.5, pointRadius: 3, yAxisID: 'y' },
+        { type: 'bar', label: 'Hires', data: t.hires, backgroundColor: '#86efac', borderRadius: 4, yAxisID: 'y1' },
+        { type: 'bar', label: 'Leavers', data: t.leavers, backgroundColor: '#fca5a5', borderRadius: 4, yAxisID: 'y1' }] },
+        options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Headcount' } }, y1: { position: 'right', beginAtZero: true, ticks: { precision: 0 }, grid: { drawOnChartArea: false }, title: { display: true, text: 'Hires / leavers' } }, x: { grid: { display: false } } } } });
+    draw('cTurn', { type: 'line', data: { labels, datasets: [{ label: 'Monthly turnover %', data: t.turnover_rate, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.12)', fill: true, tension: .3, borderWidth: 2.5, pointRadius: 3 }] },
+        options: { scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } }, plugins: { legend: { display: false } } } });
+
+    const dm = d.department_table.filter(x => x.headcount > 0);
+    draw('cDept', { type: 'doughnut', data: { labels: dm.map(x => x.name), datasets: [{ data: dm.map(x => x.headcount), backgroundColor: dm.map((_, i) => COLORS[i % COLORS.length]), borderWidth: 0, cutout: '65%' }] }, options: { plugins: { legend: { display: false } } } });
+    document.getElementById('deptLegend').innerHTML = dm.length ? dm.map((x, i) => `<div><span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(x.name)}</span><b>${x.headcount}</b></div>`).join('') : '<span class="muted">No department records.</span>';
+    draw('cTenure', { type: 'bar', data: { labels: d.tenure.map(x => x.label), datasets: [{ data: d.tenure.map(x => x.count), backgroundColor: COLORS[3], borderRadius: 4 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
+    const R = d.risk_levels;
+    draw('cRisk', { type: 'bar', data: { labels: ['High', 'Medium', 'Low', 'Not analysed'], datasets: [{ data: [R.High, R.Medium, R.Low, R['Not analysed']], backgroundColor: ['#ef4444', '#f59e0b', '#22c55e', '#cbd5e1'], borderRadius: 4 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
+
+    draw('cAtt', { type: 'line', data: { labels, datasets: [
+        { label: 'Late arrivals %', data: d.attendance.late_rate, borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: .3, borderWidth: 2.5, pointRadius: 3, yAxisID: 'y' },
+        { label: 'Avg hours / day', data: d.attendance.avg_hours, borderColor: COLORS[0], backgroundColor: COLORS[0], tension: .3, borderWidth: 2.5, pointRadius: 3, yAxisID: 'y1' }] },
+        options: { spanGaps: true, scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } }, y1: { position: 'right', min: 0, grid: { drawOnChartArea: false } } } } });
+    draw('cLeave', { type: 'bar', data: { labels, datasets: [{ label: 'Leave days', data: d.leave_days, backgroundColor: COLORS[4], borderRadius: 4 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
+
+    const tot = d.reasons.reduce((a, b) => a + b.count, 0);
+    document.getElementById('reasons').innerHTML = tot ? d.reasons.slice(0, 8).map(r => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:5px"><span>${esc(r.reason)}</span><span>${r.count} · ${Math.round(r.count / tot * 100)}%</span></div><div class="meter"><div class="track"><div class="fill" style="background:#4f46e5;width:${r.count / tot * 100}%"></div></div></div></div>`).join('') + (d.reasons.some(r => r.reason === 'Not recorded') ? '<p class="hint">Record the reason when marking someone as Resigned to make this chart useful.</p>' : '')
+        : '<div class="empty-state">No resignations in this period.</div>';
+    document.getElementById('deptBody').innerHTML = d.department_table.length ? d.department_table.map(x => {
+        const lv = x.avg_risk === null ? 'na' : x.avg_risk >= 60 ? 'high' : x.avg_risk >= 30 ? 'medium' : 'low';
+        return `<tr><td class="person">${esc(x.name)}</td><td>${x.headcount}</td><td>${x.leavers}</td><td>${fx(x.turnover_rate)}%</td><td>${x.avg_tenure === null ? '-' : x.avg_tenure + ' y'}</td><td>${x.avg_risk === null ? '<span class="tag na">n/a</span>' : `<span class="tag ${lv}">${fx(x.avg_risk)}</span>${x.high_risk ? ` <span class="tag high">${x.high_risk} high</span>` : ''}`}</td></tr>`;
+    }).join('') : '<tr><td colspan="6"><div class="empty-state">No data.</div></td></tr>';
+}
+
+function renderTakeaways(d) {
+    const out = [], t = d.trend, s = d.summary, R = d.risk_levels || {};
+    const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    const tr = (t.turnover_rate || []).map(Number);
+    if (tr.length >= 6) {
+        const recent = avg(tr.slice(-3)), before = avg(tr.slice(-6, -3));
+        if (recent > before + 0.3) out.push(['red', 'fa-arrow-trend-up', 'Turnover is rising', `Monthly turnover averaged ${recent.toFixed(1)}% over the last 3 months, up from ${before.toFixed(1)}% before. Check the follow-ups on the Turnover page.`]);
+        else if (recent < before - 0.3) out.push(['green', 'fa-arrow-trend-down', 'Turnover is improving', `Monthly turnover averaged ${recent.toFixed(1)}% over the last 3 months, down from ${before.toFixed(1)}% before.`]);
+    }
+    const dt = d.department_table.filter(x => x.headcount > 0);
+    const worst = dt.filter(x => x.leavers > 0).sort((a, b) => b.turnover_rate - a.turnover_rate)[0];
+    if (worst) out.push(['red', 'fa-building', `${worst.name} loses the most people`, `${worst.leavers} leaver(s), ${fx(worst.turnover_rate)}% turnover in this period.`]);
+    const risky = dt.filter(x => x.avg_risk !== null).sort((a, b) => b.avg_risk - a.avg_risk)[0];
+    if (risky && risky.avg_risk >= 30) out.push(['blue', 'fa-circle-info', `${risky.name} has the highest average risk`, `Average composite risk is ${risky.avg_risk}. Consider a team check-in or retention conversation.`]);
+    if (R.High) out.push(['red', 'fa-triangle-exclamation', `${R.High} employee(s) at high risk`, 'Open Turnover Prediction to review the drivers and record a follow-up.']);
+    if (d.reasons && d.reasons.length) out.push(['blue', 'fa-comment-dots', `Top resignation reason: ${d.reasons[0].reason || d.reasons[0].label || d.reasons[0].name || 'Not recorded'}`, `${d.reasons[0].count} of ${d.reasons.reduce((a, b) => a + b.count, 0)} recorded resignations.`]);
+    const lr = (d.attendance.late_rate || []).filter(v => v !== null && v !== undefined).map(Number);
+    if (lr.length >= 3) { const a = lr[lr.length - 1], b = avg(lr.slice(0, -1)); if (a > b + 2) out.push(['red', 'fa-clock', 'Late arrivals are increasing', `${a.toFixed(1)}% this month vs ${b.toFixed(1)}% average before.`]); }
+    if (s.resigned_without_date) out.push(['blue', 'fa-database', 'Data quality', `${s.resigned_without_date} resigned employee(s) have no resignation date.`]);
+    document.getElementById('takeaways').innerHTML = out.length
+        ? `<div class="card" style="margin-bottom:20px"><h3><i class="fa-solid fa-wand-magic-sparkles" style="color:#0ea5e9"></i> Key takeaways</h3><p class="sub">Generated from the data below</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px">${out.slice(0, 6).map(i => `<div class="insight ${i[0]}" style="margin:0"><i class="fa-solid ${i[1]}" style="margin-top:2px"></i><div><b>${esc(i[2])}</b>${esc(i[3])}</div></div>`).join('')}</div></div>`
+        : '';
+}
+document.getElementById('deptSel').addEventListener('change', load);
+document.getElementById('monthsSel').addEventListener('change', load);
+PHExport.mount(document.getElementById('export-host'), { title: 'Department Scorecard', filename: 'peoplehub-department-scorecard', getTable: () => document.getElementById('deptBody').closest('table') });
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PeopleHub - Building a Better Future</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; scroll-behavior: smooth; }
+        body { background: #f8fafc; color: #0f172a; }
+
+        /* ==========================================
+           1. 顶部导航栏 (Navbar)
+           ========================================== */
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%; height: 80px;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 50px; z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+            transition: 0.3s;
+        }
+        .nav-logo { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; color: #0f172a; }
+        .nav-logo i { color: #4f46e5; font-size: 26px; }
+        .nav-links { display: flex; gap: 30px; align-items: center; }
+        .nav-links a { text-decoration: none; color: #475569; font-weight: 600; font-size: 15px; transition: 0.2s; }
+        .nav-links a:hover { color: #4f46e5; }
+        
+        /* 注意：右上角的 Login 按钮已经被删除了 */
+
+        /* ==========================================
+           2. 首屏 Hero 区
+           ========================================== */
+        .hero {
+            position: relative; height: 100vh; width: 100%;
+            display: flex; justify-content: center; align-items: center;
+            text-align: center; overflow: hidden;
+            padding-top: 80px;
+        }
+        .hero-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -2;
+        }
+        .hero-slide {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover; background-position: center;
+            opacity: 0; transition: opacity 1.5s ease-in-out;
+        }
+        .hero-slide.active { opacity: 1; }
+        .hero-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(15, 23, 42, 0.5), rgba(15, 23, 42, 0.8));
+            z-index: -1;
+        }
+        .hero-content { color: white; max-width: 800px; padding: 20px; animation: fadeUp 1s ease-out; margin-top: -50px; }
+        .hero-content h1 { font-size: 56px; font-weight: 800; margin-bottom: 20px; line-height: 1.2; text-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .hero-content p { font-size: 20px; margin-bottom: 40px; color: #e2e8f0; }
+        
+        .hero-buttons { display: flex; justify-content: center; gap: 20px; }
+        .btn-primary, .btn-secondary {
+            padding: 16px 40px; border-radius: 50px; font-size: 18px; font-weight: 700;
+            text-decoration: none; transition: all 0.3s ease; cursor: pointer;
+            display: flex; align-items: center; gap: 10px; border: none;
+        }
+        .btn-primary { background: #4f46e5; color: white; box-shadow: 0 10px 20px rgba(79, 70, 229, 0.4); }
+        .btn-primary:hover { background: #4338ca; transform: translateY(-3px); box-shadow: 0 15px 25px rgba(79, 70, 229, 0.5); }
+        .btn-secondary { background: rgba(255, 255, 255, 0.1); color: white; border: 2px solid white; backdrop-filter: blur(5px); }
+        .btn-secondary:hover { background: white; color: #0f172a; transform: translateY(-3px); }
+
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ==========================================
+           3. 公司资料区 (About Us)
+           ========================================== */
+        .about-section { padding: 100px 50px; background: white; }
+        .section-header { text-align: center; margin-bottom: 60px; }
+        .section-header h2 { font-size: 36px; color: #0f172a; margin-bottom: 15px; }
+        .section-header p { color: #64748b; font-size: 18px; max-width: 600px; margin: 0 auto; }
+        
+        .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; max-width: 1000px; margin: 0 auto; }
+        .info-card {
+            background: #f8fafc; padding: 40px 30px; border-radius: 16px; text-align: center;
+            border: 1px solid #e2e8f0; transition: 0.3s;
+        }
+        .info-card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(0,0,0,0.08); border-color: #cbd5e1; }
+        .info-icon { width: 60px; height: 60px; background: #e0e7ff; color: #4f46e5; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 24px; margin: 0 auto 20px; }
+        .info-card h3 { font-size: 18px; margin-bottom: 10px; color: #0f172a; }
+        .info-card p { color: #475569; font-size: 15px; }
+
+        /* ==========================================
+           4. 活动相册 (Gallery)
+           ========================================== */
+        .gallery-section { padding: 100px 50px; background: #f1f5f9; overflow: hidden; }
+        .gallery-container { max-width: 1000px; margin: 0 auto; position: relative; }
+        
+        .gallery-track-container { overflow: hidden; border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .gallery-track { display: flex; transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1); }
+        
+        .gallery-item { min-width: 100%; position: relative; height: 550px; }
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; }
+        .gallery-caption {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            padding: 40px; background: linear-gradient(transparent, rgba(0,0,0,0.8));
+            color: white;
+        }
+        .gallery-caption h4 { font-size: 24px; margin-bottom: 5px; }
+        .gallery-caption p { font-size: 15px; color: #e2e8f0; }
+
+        .gallery-btn {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            width: 50px; height: 50px; border-radius: 50%;
+            background: rgba(255,255,255,0.9); border: none; cursor: pointer;
+            font-size: 20px; color: #0f172a; display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: 0.2s; z-index: 10;
+        }
+        .gallery-btn:hover { background: #4f46e5; color: white; }
+        .btn-prev { left: -25px; }
+        .btn-next { right: -25px; }
+
+        /* ==========================================
+           5. 页脚 (包含社交媒体 Logo)
+           ========================================== */
+        .footer { 
+            background: #0f172a; 
+            color: #94a3b8; 
+            padding: 40px 50px; 
+            font-size: 14px; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .footer p { margin-bottom: 10px; }
+        
+        .social-links { display: flex; gap: 20px; }
+        .social-links a {
+            color: #94a3b8;
+            font-size: 22px;
+            transition: 0.3s;
+        }
+        .social-links a:hover {
+            color: #ffffff;
+            transform: translateY(-3px);
+        }
+        .social-links a.fa-instagram:hover { color: #E1306C; }
+        .social-links a.fa-facebook:hover { color: #1877F2; }
+        .social-links a.fa-tiktok:hover { color: #ffffff; }
+
+        @media (max-width: 768px) {
+            .footer { flex-direction: column; text-align: center; gap: 20px; }
+        }
+    </style>
+    <link rel="stylesheet" href="public.css">
+<script src="ui.js"></script>
+</head>
+<body class="landing">
+
+    <!-- 顶部导航 -->
+    <nav class="navbar">
+        <div class="nav-logo">
+            <i class="fa-regular fa-heart"></i> PeopleHub
+        </div>
+        <div class="nav-links">
+            <a href="#about">About Us</a>
+            <a href="#gallery">Our Events</a>
+            <!-- 这里的 Login Portal 已经被删除了 -->
+        </div>
+    </nav>
+
+    <!-- 首屏 Hero 区 -->
+    <section class="hero">
+        <div class="hero-bg">
+            <div class="hero-slide active" style="background-image: url('https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=1920&auto=format&fit=crop');"></div>
+            <div class="hero-slide" style="background-image: url('https://images.unsplash.com/photo-1513151233558-d860c5398176?q=80&w=1920&auto=format&fit=crop');"></div>
+            <div class="hero-slide" style="background-image: url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1920&auto=format&fit=crop');"></div>
+        </div>
+        <div class="hero-overlay"></div>
+        
+        <div class="hero-content">
+            <h1>Empowering Your Career Journey</h1>
+            <p>We build world-class teams and create a workplace where innovation thrives. Join our mission to redefine the future of HR management.</p>
+            <div class="hero-buttons">
+                <a href="apply.html" class="btn-primary"><i class="fa-solid fa-paper-plane"></i> Apply Now</a>
+                <a href="login.html" class="btn-secondary"><i class="fa-solid fa-user-check"></i> Join Us</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 公司资料区 -->
+    <section class="about-section" id="about">
+        <div class="section-header">
+            <h2>About PeopleHub</h2>
+            <p>We are more than just an HR system. We are a community of innovators, creators, and leaders.</p>
+        </div>
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-icon"><i class="fa-solid fa-building"></i></div>
+                <h3>Company Name</h3>
+                <p>PeopleHub Sdn. Bhd.</p>
+            </div>
+            <div class="info-card">
+                <div class="info-icon"><i class="fa-solid fa-phone"></i></div>
+                <h3>Contact Number</h3>
+                <p>+60 3-1234 5678</p>
+            </div>
+            <div class="info-card">
+                <div class="info-icon"><i class="fa-solid fa-envelope"></i></div>
+                <h3>Email Address</h3>
+                <p>hr@peoplehub.com</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 活动相册区 -->
+    <section class="gallery-section" id="gallery">
+        <div class="section-header">
+            <h2>Life at PeopleHub</h2>
+            <p>Explore the moments, events, and celebrations that make our culture unique.</p>
+        </div>
+        
+        <div class="gallery-container">
+            <button class="gallery-btn btn-prev" onclick="moveSlide(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+            <button class="gallery-btn btn-next" onclick="moveSlide(1)"><i class="fa-solid fa-chevron-right"></i></button>
+            
+            <div class="gallery-track-container">
+                <div class="gallery-track" id="galleryTrack">
+                    
+                    <!-- 1. Annual Team Gathering 2026 (请替换为本地 images/xxx.jpg 如果需要高清) -->
+                    <div class="gallery-item">
+                        <img src="images/1.jpg" alt="Annual Team Gathering">
+                        <div class="gallery-caption">
+                            <h4>Annual Team Gathering 2026</h4>
+                            <p>Celebrating our achievements and recognizing outstanding team members.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 2. Q3 Team Building Retreat (请替换为本地 images/xxx.jpg 如果需要高清) -->
+                    <div class="gallery-item">
+                        <img src="images/2.jpg" alt="Q3 Team Building">
+                        <div class="gallery-caption">
+                            <h4>Q3 Team Building Retreat</h4>
+                            <p>Strengthening bonds and building trust beyond the office walls.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 3. Strategic Planning Session (请替换为本地 images/xxx.jpg 如果需要高清) -->
+                    <div class="gallery-item">
+                        <img src="images/3.jpg" alt="Strategic Planning Session">
+                        <div class="gallery-caption">
+                            <h4>Strategic Planning Session</h4>
+                            <p>A day of learning, sharing, and exploring the latest technologies.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 (这里加上了社交媒体 Logo) -->
+    <footer class="footer">
+        <p>&copy; 2026 PeopleHub Sdn. Bhd. All rights reserved.</p>
+        
+        <div class="social-links">
+            <a href="#" target="_blank" title="Instagram" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+            <a href="#" target="_blank" title="Facebook" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a>
+            <a href="#" target="_blank" title="TikTok" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+        </div>
+    </footer>
+
+    <script>
+        // 1. 首屏背景自动轮播
+        let currentHeroSlide = 0;
+        const heroSlides = document.querySelectorAll('.hero-slide');
+        setInterval(() => {
+            heroSlides[currentHeroSlide].classList.remove('active');
+            let nextSlide = (currentHeroSlide + 1) % heroSlides.length;
+            heroSlides[nextSlide].classList.add('active');
+            currentHeroSlide = nextSlide;
+        }, 5000);
+
+        // 2. 活动相册左右切换逻辑
+        let currentGalleryIndex = 0;
+        const galleryTrack = document.getElementById('galleryTrack');
+        const totalGalleryItems = document.querySelectorAll('.gallery-item').length;
+
+        function moveSlide(direction) {
+            currentGalleryIndex += direction;
+            
+            if (currentGalleryIndex < 0) {
+                currentGalleryIndex = totalGalleryItems - 1;
+            } else if (currentGalleryIndex >= totalGalleryItems) {
+                currentGalleryIndex = 0;
+            }
+
+            galleryTrack.style.transform = `translateX(-${currentGalleryIndex * 100}%)`;
+        }
+    </script>
+</body>
+</html>

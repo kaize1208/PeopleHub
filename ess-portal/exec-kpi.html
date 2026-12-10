@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Team KPI - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="executive" data-active="exec-kpi.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>Team KPI</h1><p id="sub">Latest evaluated period for each member.</p></div></div>
+        <div class="card table-container" style="padding:0;overflow:auto"><table>
+            <thead><tr><th>Employee</th><th>Position</th><th>Period</th><th>Overall</th><th></th></tr></thead>
+            <tbody id="rows"><tr><td colspan="5"><div class="loading-message">Loading…</div></td></tr></tbody></table></div>
+        <div class="card" id="detail" style="display:none;margin-top:20px"></div>
+    </section>
+</div>
+<script>
+if (PHX.guard(['executive', 'director'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const denied = m => `<div class="empty"><i class="fa-solid fa-lock" style="color:#ef4444"></i> ${esc(m)}</div>`;
+
+let canScore = false, current = null;
+async function load() {
+    try {
+        const d = await PHX.api('/api/exec/kpi'); canScore = d.canScore;
+        $('rows').innerHTML = d.team.length ? d.team.map(t => `<tr><td><b>${esc(t.name)}</b><div style="font-size:12px;color:var(--ph-muted)">${esc(t.staff_id)}</div></td>
+            <td>${esc(t.position || '-')}</td><td>${esc(t.period || '-')}</td>
+            <td>${t.overall == null ? '<span style="color:#94a3b8">Not scored</span>' : `<div style="display:flex;align-items:center;gap:10px"><b>${t.overall}%</b><div class="bar"><i style="width:${Math.min(100, t.overall)}%"></i></div></div>`}</td>
+            <td><button class="btn btn-sm" data-id="${esc(t.staff_id)}">${canScore ? 'Open / score' : 'Details'}</button></td></tr>`).join('')
+            : '<tr><td colspan="5"><div class="empty">No team members.</div></td></tr>';
+    } catch (e) { $('rows').innerHTML = `<tr><td colspan="5">${e.status === 403 ? denied(e.message) : `<div class="empty">${esc(e.message)}</div>`}</td></tr>`; }
+}
+async function openEmp(id, period) {
+    const box = $('detail'); box.style.display = ''; box.innerHTML = '<div class="loading-message">Loading…</div>';
+    try {
+        const d = await PHX.api('/api/exec/kpi/' + encodeURIComponent(id) + (period ? '?period=' + encodeURIComponent(period) : ''));
+        current = d;
+        const defaultPeriod = d.period || (() => { const n = new Date(); return n.getFullYear() + '-H' + (n.getMonth() < 6 ? 1 : 2); })();
+        box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div><h3>${esc(d.employee.name)}</h3>
+            <div style="font-size:12px;color:var(--ph-muted)">${esc(d.employee.position || '-')} · ${esc(d.employee.department || '-')}</div></div>
+            <div class="form-row"><select id="periodSel">${d.periods.map(p => `<option ${p === d.period ? 'selected' : ''}>${esc(p)}</option>`).join('') || '<option value="">No periods yet</option>'}</select></div></div>
+            ${d.kpis.length ? `<table><thead><tr><th>KPI</th><th>Weight</th><th>Score</th><th>Comment</th></tr></thead><tbody>
+            ${d.kpis.map(k => `<tr><td><b>${esc(k.name)}</b><div style="font-size:12px;color:var(--ph-muted)">${esc(k.description || '')}</div></td><td>${k.weight}%</td>
+                <td>${d.canScore ? `<input type="number" min="0" max="${k.max}" step="0.1" data-t="${k.template_id}" value="${k.score ?? ''}" style="width:80px;padding:6px;border:1px solid var(--ph-border-strong);border-radius:8px"> / ${k.max}` : (k.score == null ? '-' : k.score + ' / ' + k.max)}</td>
+                <td>${d.canScore ? `<input data-c="${k.template_id}" value="${esc(k.comments)}" maxlength="500" style="width:100%;min-width:160px;padding:6px;border:1px solid var(--ph-border-strong);border-radius:8px">` : esc(k.comments || '-')}</td></tr>`).join('')}</tbody></table>
+            ${d.canScore ? `<div class="form-row" style="margin-top:16px"><input id="newPeriod" value="${esc(defaultPeriod)}" style="width:140px" title="Period, e.g. 2026-H2"><button class="btn btn-primary" id="save">Save scores</button>
+              <span style="font-size:12px;color:var(--ph-muted)">Saved scores are visible to HR immediately.</span></div>` : ''}`
+            : '<div class="empty">No KPI template is set up for this position yet. HR can add one in KPI &amp; Performance.</div>'}`;
+        const ps = $('periodSel'); if (ps) ps.onchange = () => openEmp(id, ps.value);
+        const sv = $('save'); if (sv) sv.onclick = async () => {
+            const scores = d.kpis.map(k => ({ template_id: k.template_id, score: box.querySelector(`[data-t="${k.template_id}"]`).value, comments: box.querySelector(`[data-c="${k.template_id}"]`).value }));
+            try { const r = await PHX.api('/api/exec/kpi/' + encodeURIComponent(id), { method: 'POST', body: { period: $('newPeriod').value.trim(), scores } });
+                  PHX.toast(`Saved ${r.saved} score(s).`); load(); openEmp(id, $('newPeriod').value.trim()); } catch (e) { PHX.toast(e.message, 'error'); }
+        };
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+$('rows').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) openEmp(b.dataset.id); });
+load();
+
+}
+</script>
+</body>
+</html>

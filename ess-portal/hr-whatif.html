@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>What-if Simulator - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr" data-active="hr-whatif.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head"><div><h1>What-if Simulator</h1><p>Pick an employee and a change. See how the turnover risk would move. It is an estimate to help you decide, not a promise.</p></div></div>
+        <div class="card" style="padding:22px;max-width:860px">
+            <div class="form-group" style="margin-bottom:18px"><label style="font-weight:700">1. Who?</label><select id="who" style="width:100%"></select></div>
+            <label style="font-weight:700;display:block;margin-bottom:8px">2. What change?</label>
+            <div id="chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+                <button type="button" class="chip" data-r="5" data-o="0">+5% pay</button>
+                <button type="button" class="chip" data-r="10" data-o="0">+10% pay</button>
+                <button type="button" class="chip" data-r="0" data-o="1">No overtime</button>
+                <button type="button" class="chip" data-r="10" data-o="1">+10% pay and no overtime</button>
+                <button type="button" class="chip" data-r="0" data-o="0">Reset</button>
+            </div>
+            <details style="margin-bottom:6px"><summary style="cursor:pointer;color:var(--ph-muted);font-size:13px">Set your own numbers</summary>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px">
+                    <div><label>Pay raise: <b id="rv">0</b>%</label><input type="range" id="raise" min="0" max="30" step="1" value="0" style="width:100%"></div>
+                    <div><label>Shorter working hours: <b id="hv">0</b>%</label><input type="range" id="hours" min="0" max="40" step="5" value="0" style="width:100%"></div>
+                </div>
+                <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="ot"> Remove overtime</label>
+            </details>
+            <div id="out" style="margin-top:20px"></div>
+        </div>
+        <style>.chip{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;color:#334155}.chip:hover{border-color:#4f46e5;color:#4f46e5}.chip.on{background:#4f46e5;border-color:#4f46e5;color:#fff}</style>
+    </section>
+</div>
+<script>
+if (PHX.guard(['hr','hr_admin'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const empty = (m, icon) => `<div class="empty">${icon ? '<i class="' + icon + '"></i> ' : ''}${esc(m)}</div>`;
+const err = e => `<div class="empty"><i class="fa-solid fa-circle-exclamation" style="color:#ef4444"></i> ${esc(e.message || e)}</div>`;
+const lvl = l => `<span class="pill ${l === 'High' ? 'bad' : l === 'Medium' ? 'warn' : l === 'Low' ? 'ok' : ''}">${esc(l)}</span>`;
+let timer=null, seq=0;
+const sync=()=>{ $('rv').textContent=$('raise').value; $('hv').textContent=$('hours').value; };
+const schedule=()=>{ sync(); clearTimeout(timer); timer=setTimeout(run,250); };
+['raise','hours'].forEach(id=>$(id).oninput=()=>{ document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); schedule(); });
+$('ot').onchange=()=>{ document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); schedule(); };
+$('who').onchange=run;
+document.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{
+    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); if(ch.dataset.r!=='0'||ch.dataset.o!=='0') ch.classList.add('on');
+    $('raise').value=ch.dataset.r; $('ot').checked=ch.dataset.o==='1'; $('hours').value=0; sync(); run();
+});
+PHX.api('/api/hr/turnover/insights').then(d=>{ const list=(d.employees||[]).filter(e=>e.composite_score!==null).sort((a,b)=>b.composite_score-a.composite_score);
+    $('who').innerHTML=list.map(e=>`<option value="${esc(e.staff_id)}">${esc(e.name)} - ${e.risk_level} (${e.composite_score})</option>`).join('');
+    if(!list.length) $('out').innerHTML=empty('No analysed employees yet. Run a turnover prediction first.'); else run(); }).catch(e=>$('out').innerHTML=err(e));
+async function run(){
+    if(!$('who').value) return;
+    const my=++seq;
+    const payload={raise_pct:Number($('raise').value),hours_cut_pct:Number($('hours').value),remove_overtime:$('ot').checked};
+    $('out').innerHTML='<div class="loading-message">Working it out…</div>';
+    try{
+        const d=await PHX.api('/api/hr/turnover/whatif/'+encodeURIComponent($('who').value),{method:'POST',body:payload});
+        if(my!==seq) return;   // a newer request has been sent; ignore this older answer
+        const dl=d.delta, none=!payload.raise_pct&&!payload.hours_cut_pct&&!payload.remove_overtime;
+        const good=dl!==null&&dl<0, bad=dl!==null&&dl>0, col=good?'#059669':bad?'#dc2626':'#475569';
+        const bar=(v)=>`<div style="height:10px;border-radius:6px;background:#e2e8f0;overflow:hidden"><div style="height:100%;width:${Math.max(2,Math.min(100,v||0))}%;background:${v>=70?'#ef4444':v>=40?'#f59e0b':'#10b981'}"></div></div>`;
+        const sentence = none ? 'Choose a change above to see what would happen.' : dl===null||dl===0 ? `${esc(d.name)}’s risk would stay about the same.${payload.raise_pct>0&&!payload.remove_overtime&&!payload.hours_cut_pct?' A pay raise on its own barely moves the AI model; try combining it with “Remove overtime”.':''}` : `${esc(d.name)}’s risk would ${good?'drop':'rise'} by ${Math.abs(dl)} points.`;
+        $('out').innerHTML=`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:20px">
+            <div style="font-size:18px;font-weight:700;color:${col};margin-bottom:16px">${sentence}</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+                <div><div style="font-size:12px;color:var(--ph-muted)">Now</div><div style="font-size:32px;font-weight:700">${d.before.composite??'-'} ${lvl(d.before.level)}</div>${bar(d.before.composite)}</div>
+                <div><div style="font-size:12px;color:var(--ph-muted)">After the change</div><div style="font-size:32px;font-weight:700;color:${col}">${d.after.composite} ${lvl(d.after.level)}</div>${bar(d.after.composite)}</div>
+            </div>
+            ${d.note?`<div style="margin-top:14px;font-size:13px;color:#b45309"><i class="fa-solid fa-circle-info"></i> ${esc(d.note)}</div>`:''}
+            <p style="font-size:12px;color:var(--ph-muted);margin:14px 0 0">${esc(d.disclaimer)}</p></div>`;
+    }catch(e){ if(my===seq) $('out').innerHTML=err(e); }
+}
+}
+</script>
+</body>
+</html>

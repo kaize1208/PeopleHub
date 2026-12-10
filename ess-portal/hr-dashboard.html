@@ -1,0 +1,1150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Dashboard - PeopleHub</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            background-color: #0f172a;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            flex-shrink: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            background-color: #3b82f6;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .sidebar-title h2 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .sidebar-title p {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin: 15px 25px 5px;
+        }
+
+        .sidebar a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+            margin: 2px 10px;
+            border-radius: 8px;
+        }
+
+            .sidebar a:hover {
+                color: white;
+                background-color: rgba(255,255,255,0.05);
+            }
+
+            .sidebar a.active {
+                background-color: rgba(255,255,255,0.1);
+                color: #93c5fd;
+                font-weight: 600;
+            }
+
+                .sidebar a.active i {
+                    color: #93c5fd;
+                }
+
+            .sidebar a i {
+                width: 18px;
+                font-size: 16px;
+                flex-shrink: 0;
+            }
+
+        /* MAIN LAYOUT */
+
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            min-height: 0;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .top-header {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 0 30px;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            height: 68px;
+            min-height: 68px;
+            flex-shrink: 0;
+        }
+
+        .logout {
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 38px;
+            padding: 8px 16px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #ef4444;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background .2s ease, border-color .2s ease;
+        }
+
+            .logout:hover {
+                background: #fee2e2;
+                border-color: #fca5a5;
+            }
+
+        .content-area {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 32px 46px;
+            scrollbar-gutter: stable;
+        }
+
+        /* DASHBOARD CARDS */
+
+        .stats-grid-5 {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            min-width: 0;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .stat-info {
+            min-width: 0;
+        }
+
+            .stat-info h3 {
+                font-size: 13px;
+                color: #64748b;
+                margin-bottom: 8px;
+                font-weight: 500;
+            }
+
+        .stat-value-row {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        .value-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .subtext {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        .subtext-green {
+            color: #22c55e;
+            font-weight: 600;
+        }
+
+        /* BOTTOM GRID */
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #e2e8f0;
+            min-width: 0;
+        }
+
+        .card-header {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .alert-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: white;
+        }
+
+        .avatar-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        /* LEAVE OVERVIEW */
+
+        .leave-row {
+            margin-bottom: 15px;
+        }
+
+        .leave-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+            .leave-header span:last-child {
+                text-align: right;
+            }
+
+        .leave-bar {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .leave-fill {
+            height: 100%;
+            background: #3b82f6;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .empty-message {
+            color: #94a3b8;
+            font-size: 13px;
+            padding: 10px 0;
+        }
+
+        .loading-message {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1100px) {
+            .content-area {
+                padding: 26px 24px;
+            }
+
+            .stats-grid-5 {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .bottom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .sidebar {
+                width: 190px;
+            }
+
+            .top-header {
+                padding: 0 16px;
+            }
+
+            .content-area {
+                padding: 20px 16px;
+            }
+
+            .stats-grid-5,
+            .stats-grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="config.js"></script>
+<script src="ui.js"></script>
+<style>
+.qa-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:4px 0 18px}
+.qa{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;color:#0f172a;text-decoration:none;font-size:13px;transition:.15s}
+.qa:hover{border-color:#a5b4fc;box-shadow:0 4px 14px rgba(79,70,229,.1);transform:translateY(-1px)}
+.qa i{width:36px;height:36px;border-radius:10px;background:#eef2ff;color:#4f46e5;display:grid;place-items:center;font-size:15px}
+.today-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:18px;overflow:hidden}
+.today-strip>div{padding:14px 18px;border-right:1px solid #eef2f7}.today-strip>div:last-child{border-right:0}
+.today-strip small{display:block;font-size:12px;color:#64748b;margin-bottom:4px}.today-strip b{font-size:22px;color:#0f172a}
+.dash-two{display:grid;grid-template-columns:3fr 2fr;gap:18px;margin-bottom:18px}
+.dash-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:22px}
+.dh{font-size:15px;color:#0f172a;margin-bottom:14px}.cbox{position:relative;height:240px}
+.pipe-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px}
+.pipe-row:last-child{border-bottom:0}.pipe-row b{font-size:15px}
+.mini-row{padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.mini-row:last-child{border-bottom:0}.mini-row small{display:block;color:#64748b}
+@media(max-width:1100px){.dash-two,.dash-three{grid-template-columns:1fr}.today-strip{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+
+    <!-- MAIN WRAPPER -->
+
+    <div class="main-wrapper">
+
+        <!-- TOP HEADER -->
+
+        <header class="top-header">
+            <a class="logout" href="#" onclick="logout(); return false;">
+                <i class="fa-solid fa-right-from-bracket"></i> Logout
+            </a>
+        </header>
+
+
+        <!-- CONTENT AREA -->
+
+        <div class="content-area">
+
+            <h1 style="font-size:24px;color:#0f172a;font-weight:700;margin-bottom:5px;">
+                Dashboard
+            </h1>
+
+            <p style="font-size:14px;color:#64748b;margin-bottom:30px;">
+                Welcome back! Here's your workforce overview.
+            </p>
+
+
+            <!-- FIRST ROW: 3 CARDS -->
+
+            <div class="stats-grid-5">
+
+                <!-- PULSE SCORE -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon"
+                         style="background:#fffbeb;color:#f59e0b;font-size:24px;"
+                         id="hr-pulse-score">
+                        -
+                    </div>
+
+                    <div class="stat-info">
+
+                        <h3>Pulse Score™</h3>
+
+                        <div class="stat-value-row">
+                            <div class="value-text">
+                                Organization Health
+                            </div>
+                        </div>
+
+                        <div class="subtext" id="hr-pulse-description">
+                            Loading wellbeing data...
+                        </div>
+
+                    </div>
+                </div>
+
+
+                <!-- TOTAL EMPLOYEES -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon"
+                         style="background:#eff6ff;color:#3b82f6;">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+
+                    <div class="stat-info">
+
+                        <h3>Total Employees</h3>
+
+                        <div class="value" id="hr-total-emp">-</div>
+
+                        <div class="subtext">
+                            Registered employees
+                        </div>
+
+                    </div>
+                </div>
+
+
+                <!-- ACTIVE TODAY -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon"
+                         style="background:#f0fdf4;color:#22c55e;">
+                        <i class="fa-solid fa-user-check"></i>
+                    </div>
+
+                    <div class="stat-info">
+
+                        <h3>Active Today</h3>
+
+                        <div class="value" id="hr-active-emp">-</div>
+
+                        <div class="subtext" id="hr-active-description">
+                            Based on today's attendance
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- SECOND ROW: 2 CARDS -->
+
+            <div class="stats-grid-2">
+
+                <!-- ON LEAVE -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon"
+                         style="background:#eff6ff;color:#3b82f6;">
+                        <i class="fa-regular fa-calendar-check"></i>
+                    </div>
+
+                    <div class="stat-info">
+
+                        <h3>On Leave</h3>
+
+                        <div class="value" id="hr-on-leave">-</div>
+
+                        <div class="subtext">
+                            <span id="hr-pending-leave">-</span>
+                            pending requests
+                        </div>
+
+                    </div>
+                </div>
+
+
+                <!-- HIGH RISK EMPLOYEES -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon"
+                         style="background:#fffbeb;color:#f59e0b;">
+                        <i class="fa-solid fa-user-minus"></i>
+                    </div>
+
+                    <div class="stat-info">
+
+                        <h3>High-Risk Employees</h3>
+
+                        <div class="value" id="hr-high-risk-count">-</div>
+
+                        <div class="subtext">
+                            Latest AI high-risk predictions
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- QUICK ACTIONS + TODAY -->
+            <div class="qa-row">
+                <a class="qa" href="hr-leaves.html"><i class="fa-regular fa-calendar-check"></i><span><b id="qa-pending">-</b> leave requests waiting</span></a>
+                <a class="qa" href="hr-employees.html"><i class="fa-solid fa-user-plus"></i><span>Manage people</span></a>
+                <a class="qa" href="hr-payslips.html"><i class="fa-solid fa-file-invoice-dollar"></i><span>Payroll &amp; payslips</span></a>
+                <a class="qa" href="hr-turnover.html"><i class="fa-solid fa-triangle-exclamation"></i><span>Review turnover risk</span></a>
+                <a class="qa" href="hr-roles.html"><i class="fa-solid fa-user-shield"></i><span>Roles &amp; access</span></a>
+            </div>
+
+            <div class="today-strip" id="today-strip">
+                <div><small>Clocked in today</small><b id="t-clocked">-</b></div>
+                <div><small>Late today</small><b id="t-late" style="color:#c2410c">-</b></div>
+                <div><small>Not in yet / absent</small><b id="t-absent">-</b></div>
+                <div><small>Joined this month</small><b id="t-join" style="color:#16a34a">-</b></div>
+                <div><small>Left this month</small><b id="t-left" style="color:#dc2626">-</b></div>
+            </div>
+
+            <div class="dash-two">
+                <div class="card"><h3 class="dh">Attendance - last 14 days</h3><div class="cbox"><canvas id="attChart"></canvas></div></div>
+                <div class="card"><h3 class="dh">Headcount by department</h3><div class="cbox"><canvas id="deptChart"></canvas></div></div>
+            </div>
+
+            <div class="dash-three">
+                <div class="card"><h3 class="dh">People by role</h3><div class="cbox" style="height:200px"><canvas id="roleChart"></canvas></div></div>
+                <div class="card"><h3 class="dh">Recruitment pipeline</h3><div id="pipe"><p class="loading-message">Loading...</p></div></div>
+                <div class="card"><h3 class="dh">Upcoming leave (7 days)</h3><div id="upl"><p class="loading-message">Loading...</p></div>
+                    <h3 class="dh" style="margin-top:18px">Work anniversaries this month</h3><div id="anniv"><p class="loading-message">Loading...</p></div></div>
+            </div>
+
+            <!-- BOTTOM GRID -->
+
+            <div class="bottom-grid">
+
+                <div>
+
+                    <!-- AI TURNOVER RISK ALERT -->
+
+                    <div class="card" style="margin-bottom:20px;">
+
+                        <div class="card-header" style="color:#d97706;">
+
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            AI Turnover Risk Alert
+
+                            <span id="hr-risk-badge"
+                                  style="margin-left:auto;font-size:12px;
+                                  background:#fef3c7;color:#b45309;
+                                  padding:4px 10px;border-radius:20px;">
+                                Loading...
+                            </span>
+
+                        </div>
+
+                        <div id="hr-risk-list">
+                            <p class="loading-message">
+                                Loading AI risk predictions...
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                    <!-- LEAVE OVERVIEW -->
+
+                    <div class="card">
+
+                        <h3 style="font-size:16px;color:#0f172a;margin-bottom:20px;">
+                            Leave Overview
+                        </h3>
+
+                        <div id="hr-leave-overview">
+                            <p class="loading-message">
+                                Loading leave data...
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- RECENT ACTIVITY -->
+
+                <div class="card">
+
+                    <div class="card-header">
+                        <i class="fa-regular fa-bell"></i>
+                        Recent Activity
+                    </div>
+
+                    <div id="hr-recent-activity">
+                        <p class="loading-message">
+                            Loading recent activities...
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        const API_BASE = PH_ORIGIN;
+
+        // ======================================
+        // AUTHENTICATION
+        // ======================================
+
+        const loggedInUser = JSON.parse(
+        localStorage.getItem("loggedInUser") || "null"
+        );
+
+        if (!loggedInUser) {
+        window.location.href = "index.html";
+        }
+
+
+        // ======================================
+        // LOAD DASHBOARD DATA
+        // ======================================
+
+        async function loadDashboardData() {
+
+        try {
+
+        const response = await fetch(
+        `${API_BASE}/api/hr/dashboard`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || data.success === false) {
+        throw new Error(
+        data.error || "Unable to load dashboard data."
+        );
+        }
+
+        renderStatistics(data);
+        renderRiskEmployees(data);
+        renderLeaveOverview(data);
+        renderRecentActivities(data);
+
+        } catch (error) {
+
+        console.error("Dashboard Error:", error);
+
+        showDashboardError(
+        "hr-risk-list",
+        "Unable to load AI risk predictions."
+        );
+
+        showDashboardError(
+        "hr-leave-overview",
+        "Unable to load leave data."
+        );
+
+        showDashboardError(
+        "hr-recent-activity",
+        "Unable to load recent activities."
+        );
+
+        }
+
+        }
+
+
+        // ======================================
+        // 1. STATISTICS
+        // ======================================
+
+        function renderStatistics(data) {
+
+        document.getElementById("hr-total-emp").textContent =
+        data.totalEmployees ?? 0;
+
+        document.getElementById("hr-active-emp").textContent =
+        data.activeToday ?? 0;
+
+        document.getElementById("hr-on-leave").textContent =
+        data.onLeave ?? 0;
+
+        document.getElementById("hr-pending-leave").textContent =
+        data.pendingLeaves ?? 0;
+
+        document.getElementById("hr-high-risk-count").textContent =
+        data.highRiskCount ?? 0;
+
+
+        // Pulse Score
+
+        const pulseElement =
+        document.getElementById("hr-pulse-score");
+
+        const pulseDescription =
+        document.getElementById("hr-pulse-description");
+
+        if (data.pulseScore === null || data.pulseScore === undefined) {
+
+        pulseElement.textContent = "N/A";
+
+        pulseDescription.textContent =
+        "No wellbeing check-in records";
+
+        } else {
+
+        pulseElement.textContent =
+        Number(data.pulseScore).toFixed(1);
+
+        pulseDescription.textContent =
+        "Based on employee wellbeing check-ins";
+
+        }
+
+
+        // Attendance Percentage
+
+        const attendanceRate = data.totalEmployees > 0
+        ? (data.activeToday / data.totalEmployees) * 100
+        : 0;
+
+        document.getElementById(
+        "hr-active-description"
+        ).textContent =
+        `${attendanceRate.toFixed(1)}% of registered employees`;
+
+        }
+
+
+        // ======================================
+        // 2. AI TURNOVER RISK ALERT
+        // ======================================
+
+        function renderRiskEmployees(data) {
+
+        const container =
+        document.getElementById("hr-risk-list");
+
+        const badge =
+        document.getElementById("hr-risk-badge");
+
+        const employees = data.highRiskEmployees || [];
+
+        badge.textContent =
+        `${data.highRiskCount || 0} High Risk`;
+
+        container.innerHTML = "";
+
+        if (employees.length === 0) {
+
+        container.innerHTML =
+        '<p class="empty-message">No high-risk AI predictions found.</p>';
+
+        return;
+        }
+
+        employees.forEach(employee => {
+
+        const item = document.createElement("div");
+        item.className = "alert-item";
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar-circle";
+
+        avatar.style.background = "#fee2e2";
+        avatar.style.color = "#dc2626";
+
+        avatar.textContent = (employee.name || "NA")
+        .split(" ")
+        .map(part => part.charAt(0))
+        .slice(0, 2)
+        .join("")
+        .toUpperCase();
+
+
+        const details = document.createElement("div");
+
+        const nameRow = document.createElement("div");
+
+        nameRow.style.cssText =
+        "font-size:14px;font-weight:600;color:#1e293b;";
+
+        nameRow.textContent =
+        employee.name || "Unknown Employee";
+
+
+        const risk = document.createElement("span");
+
+        risk.style.cssText =
+        "background:#fee2e2;color:#991b1b;padding:2px 8px;" +
+        "border-radius:10px;font-size:10px;margin-left:10px;";
+
+        risk.textContent =
+        `High Risk · ${Number(employee.risk_score).toFixed(2)}%`;
+
+        nameRow.appendChild(risk);
+
+
+        const position = document.createElement("div");
+
+        position.style.cssText =
+        "font-size:12px;color:#64748b;margin-top:5px;";
+
+        position.textContent =
+        `${employee.position || "N/A"} · ${employee.department || "N/A"}`;
+
+
+        const staffId = document.createElement("div");
+
+        staffId.style.cssText =
+        "font-size:11px;color:#94a3b8;margin-top:4px;";
+
+        staffId.textContent =
+        employee.staff_id || "";
+
+
+        details.appendChild(nameRow);
+        details.appendChild(position);
+        details.appendChild(staffId);
+
+        item.appendChild(avatar);
+        item.appendChild(details);
+
+        container.appendChild(item);
+
+        });
+
+        }
+
+
+        // ======================================
+        // 3. LEAVE OVERVIEW
+        // ======================================
+
+        function renderLeaveOverview(data) {
+
+        const container =
+        document.getElementById("hr-leave-overview");
+
+        const departments = data.leaveOverview || [];
+
+        container.innerHTML = "";
+
+        if (departments.length === 0) {
+
+        container.innerHTML =
+        '<p class="empty-message">No department records found.</p>';
+
+        return;
+        }
+
+        departments.forEach(department => {
+
+        const total =
+        Number(department.total_employees || 0);
+
+        const onLeave =
+        Number(department.on_leave || 0);
+
+        const pending =
+        Number(department.pending || 0);
+
+        const percentage = total > 0
+        ? (onLeave / total) * 100
+        : 0;
+
+
+        const row = document.createElement("div");
+        row.className = "leave-row";
+
+
+        const header = document.createElement("div");
+        header.className = "leave-header";
+
+
+        const name = document.createElement("span");
+
+        name.textContent =
+        department.department || "Other";
+
+
+        const count = document.createElement("span");
+
+        count.style.cssText =
+        "color:#64748b;font-weight:400;";
+
+        count.textContent =
+        `${onLeave}/${total} on leave · ${pending} pending`;
+
+
+        header.appendChild(name);
+        header.appendChild(count);
+
+
+        const bar = document.createElement("div");
+        bar.className = "leave-bar";
+
+
+        const fill = document.createElement("div");
+        fill.className = "leave-fill";
+
+        fill.style.width =
+        `${percentage}%`;
+
+
+        bar.appendChild(fill);
+
+        row.appendChild(header);
+        row.appendChild(bar);
+
+        container.appendChild(row);
+
+        });
+
+        }
+
+
+        // ======================================
+        // 4. RECENT ACTIVITY
+        // ======================================
+
+        function renderRecentActivities(data) {
+
+        const container =
+        document.getElementById("hr-recent-activity");
+
+        const activities =
+        data.recentActivities || [];
+
+        container.innerHTML = "";
+
+        if (activities.length === 0) {
+
+        container.innerHTML =
+        '<p class="empty-message">No recent activities found.</p>';
+
+        return;
+        }
+
+        activities.forEach(activity => {
+
+        const row = document.createElement("div");
+
+        row.style.cssText =
+        "display:flex;gap:12px;margin-bottom:20px;";
+
+
+        const icon = document.createElement("div");
+
+        icon.style.cssText =
+        "color:#3b82f6;margin-top:3px;";
+
+        icon.innerHTML =
+        '<i class="fa-regular fa-bell"></i>';
+
+
+        const details = document.createElement("div");
+
+
+        const message = document.createElement("div");
+
+        message.style.cssText =
+        "font-size:13px;color:#1e293b;";
+
+        message.textContent =
+        activity.message || "System notification";
+
+
+        const date = document.createElement("div");
+
+        date.style.cssText =
+        "font-size:11px;color:#94a3b8;margin-top:3px;";
+
+        date.textContent = activity.created_at
+        ? new Date(activity.created_at).toLocaleString()
+        : "Date unavailable";
+
+
+        details.appendChild(message);
+        details.appendChild(date);
+
+        row.appendChild(icon);
+        row.appendChild(details);
+
+        container.appendChild(row);
+
+        });
+
+        }
+
+
+        // ======================================
+        // ERROR DISPLAY
+        // ======================================
+
+        function showDashboardError(elementId, message) {
+
+        const container =
+        document.getElementById(elementId);
+
+        if (container) {
+
+        container.innerHTML = "";
+
+        const error = document.createElement("p");
+
+        error.className = "empty-message";
+        error.style.color = "#ef4444";
+        error.textContent = message;
+
+        container.appendChild(error);
+
+        }
+
+        }
+
+
+        // ======================================
+        // LOGOUT
+        // ======================================
+
+        function logout() {
+
+        localStorage.removeItem("loggedInUser");
+
+        window.location.href = "index.html";
+
+        }
+
+
+        // ======================================
+        // INITIALIZE DASHBOARD
+        // ======================================
+
+        loadDashboardData();
+
+    
+        // ======================================
+        // EXTRA PANELS (charts, today, pipeline)
+        // ======================================
+        const _esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const _fd = d => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+        const PIPE_COLORS = { New: '#0369a1', Shortlisted: '#0f766e', Screening: '#b45309', Interview: '#3730a3', Offered: '#7e22ce', Hired: '#166534', Rejected: '#991b1b' };
+        const ROLE_NAMES = { employee: 'Employee', executive: 'Executive', director: 'Director', hr: 'HR' };
+        async function loadExtras() {
+            try {
+                const r = await fetch(`${API_BASE}/api/hr/dashboard/extra`); const d = await r.json();
+                if (!r.ok || d.success === false) throw new Error(d.error || 'failed');
+                document.getElementById('qa-pending').textContent = d.pendingLeaves;
+                document.getElementById('t-clocked').textContent = `${d.today.clocked} / ${d.today.employees}`;
+                document.getElementById('t-late').textContent = d.today.late;
+                document.getElementById('t-absent').textContent = d.today.absentOrNotYet;
+                document.getElementById('t-join').textContent = d.joinersThisMonth;
+                document.getElementById('t-left').textContent = d.leaversThisMonth;
+                const pipe = document.getElementById('pipe'), order = ['New','Shortlisted','Screening','Interview','Offered','Hired','Rejected'];
+                const pm = new Map(d.pipeline.map(x => [x.status, Number(x.n)]));
+                pipe.innerHTML = order.map(s => `<div class="pipe-row"><span style="color:${PIPE_COLORS[s]};font-weight:600">${s}</span><b>${pm.get(s) || 0}</b></div>`).join('');
+                document.getElementById('upl').innerHTML = d.upcomingLeaves.length ? d.upcomingLeaves.map(l => `<div class="mini-row"><b>${_esc(l.name)}</b> <span style="color:#64748b">· ${_esc(l.leave_type)}</span><small>${_fd(l.start_date)} → ${_fd(l.end_date)} (${Number(l.days)}d)</small></div>`).join('') : '<p class="loading-message">Nobody is away this week.</p>';
+                document.getElementById('anniv').innerHTML = d.anniversaries.length ? d.anniversaries.map(a => `<div class="mini-row"><b>${_esc(a.name)}</b><small>${Number(a.years)} year(s) · ${_fd(a.join_date)}</small></div>`).join('') : '<p class="loading-message">None this month.</p>';
+                if (typeof Chart === 'undefined') { document.querySelectorAll('.cbox').forEach(b => b.innerHTML = '<p class="loading-message">Charts could not be loaded.</p>'); return; }
+                const grid = { color: '#eef2f7' };
+                new Chart(document.getElementById('attChart'), { type: 'bar', data: { labels: d.attendanceTrend.map(x => _fd(x.d)), datasets: [
+                    { label: 'Present', data: d.attendanceTrend.map(x => Number(x.present)), backgroundColor: '#22c55e', borderRadius: 4, stack: 's' },
+                    { label: 'Late', data: d.attendanceTrend.map(x => Number(x.late)), backgroundColor: '#f97316', borderRadius: 4, stack: 's' }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid, beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { position: 'bottom' } } } });
+                new Chart(document.getElementById('deptChart'), { type: 'bar', data: { labels: d.departments.map(x => x.department), datasets: [{ data: d.departments.map(x => Number(x.n)), backgroundColor: '#6366f1', borderRadius: 4 }] },
+                    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { grid, beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } }, plugins: { legend: { display: false } } } });
+                new Chart(document.getElementById('roleChart'), { type: 'doughnut', data: { labels: d.roles.map(x => ROLE_NAMES[x.role] || x.role), datasets: [{ data: d.roles.map(x => Number(x.n)), backgroundColor: ['#6366f1', '#a855f7', '#0ea5e9', '#ef4444', '#94a3b8'], borderWidth: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right' } } } });
+            } catch (e) {
+                console.error('Dashboard extras error:', e);
+                ['pipe', 'upl', 'anniv'].forEach(id => document.getElementById(id).innerHTML = '<p class="loading-message">Unable to load.</p>');
+            }
+        }
+        loadExtras();
+    </script>
+
+</body>
+</html>

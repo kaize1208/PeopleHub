@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KPI & Performance - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <style>
+        .modal{display:none;position:fixed;inset:0;z-index:300}
+        .modal.show{display:flex}
+        .filters{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+        .filters input[type=search]{flex:1;min-width:220px}
+        td.person{display:table-cell;grid-template-columns:none;font-weight:600;color:var(--ph-heading);white-space:nowrap;cursor:pointer;border:0;padding:12px 14px;border-radius:0}
+        td.person:hover{background:transparent}
+        .tpl-table td.person{white-space:normal;min-width:240px}.tpl-table td.person small{white-space:normal;margin-top:2px}
+        td.person small{display:block;font-weight:400;color:var(--ph-muted);font-size:12px;white-space:nowrap}
+        .mini-list td,.mini-list th{padding:9px 10px}
+        .delta{font-size:12px;font-weight:700;white-space:nowrap}
+        .delta.up{color:#16a34a}.delta.down{color:#dc2626}.delta.flat{color:var(--ph-muted)}
+        .head-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+        .head-actions select{min-height:40px}
+        .alert-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--ph-border);border-radius:10px;margin-bottom:10px;cursor:pointer;background:#fff}
+        .alert-row:hover{border-color:#c7d2fe;background:#fafbff}
+        .alert-row small{display:block;color:var(--ph-muted);font-size:12px;margin-top:2px}
+        .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+        .tag.red{background:#fee2e2;color:#991b1b}.tag.amber{background:#fef3c7;color:#92400e}.tag.gray{background:#f1f5f9;color:#475569}
+        .rank{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#eef2f7;font-size:12px;font-weight:700;color:#475569}
+        .rank.r1{background:#fef3c7;color:#92400e}
+        .score-grid{display:grid;grid-template-columns:1fr 110px 1fr;gap:10px 12px;align-items:center}
+        .score-grid .lbl small{display:block;color:var(--ph-muted);font-size:12px}
+        .score-grid input{width:100%}
+        .banner{padding:12px 16px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;margin-bottom:16px}
+        .tpl-table input{width:80px;min-height:34px}
+        .total-ok{color:#16a34a;font-weight:700}.total-bad{color:#dc2626;font-weight:700}
+        .section-gap{margin-bottom:20px}
+    </style>
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+<main class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-header">
+            <div>
+                <h1>KPI & Performance</h1>
+                <p class="muted">Position-based KPI scores, trends, rankings and early warnings</p>
+            </div>
+            <div class="head-actions">
+                <label class="muted" for="periodSel" style="font-size:13px">Period</label>
+                <select id="periodSel" class="filter-select" aria-label="Evaluation period"></select>
+                <button class="btn" onclick="openTemplates()"><i class="fa-solid fa-sliders"></i> KPI Templates</button>
+                <button class="btn btn-primary" onclick="openScore()"><i class="fa-solid fa-pen-to-square"></i> Score Employee</button>
+            </div>
+        </div>
+
+        <div id="legacyBanner" class="banner" style="display:none"><i class="fa-solid fa-circle-info"></i> Showing legacy performance data (fixed 5 categories). Create KPI templates for each position and score employees to switch to position-based KPIs.</div>
+
+        <div class="seg" id="view-tabs" role="tablist" style="margin-bottom:22px">
+            <button class="active" data-view="overall" role="tab">Overview</button>
+            <button data-view="department" role="tab">By Department</button>
+            <button data-view="employee" role="tab">By Employee</button>
+        </div>
+
+        <div id="errorMessage" class="empty error" style="display:none;margin-bottom:18px"></div>
+        <div id="view-root"><div class="loading-message">Loading performance data...</div></div>
+    </section>
+</main>
+
+<!-- 详情弹窗 -->
+<div class="modal" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="modal-card" style="width:900px">
+        <div class="modal-head">
+            <div><h3 id="detail-title"></h3><p class="muted" id="detail-sub" style="font-size:13px"></p></div>
+            <button class="close-btn" onclick="closeModal('detail-modal')" aria-label="Close">&times;</button>
+        </div>
+        <div id="detail-body"></div>
+    </div>
+</div>
+
+<!-- 打分弹窗 -->
+<div class="modal" id="score-modal" role="dialog" aria-modal="true" aria-labelledby="score-title">
+    <div class="modal-card" style="width:760px">
+        <div class="modal-head"><h3 id="score-title">Score Employee</h3><button class="close-btn" onclick="closeModal('score-modal')" aria-label="Close">&times;</button></div>
+        <div class="filters">
+            <select id="score-emp" class="filter-select" style="min-width:260px" aria-label="Employee"></select>
+            <input id="score-period" class="filter-select" list="periodList" placeholder="e.g. 2026-H2" aria-label="Period" style="width:150px">
+            <datalist id="periodList"></datalist>
+        </div>
+        <div id="score-body"><div class="empty">Choose an employee.</div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px">
+            <div id="score-total" class="muted"></div>
+            <div style="display:flex;gap:10px"><button class="btn" onclick="closeModal('score-modal')">Cancel</button><button class="btn btn-primary" id="score-save" onclick="saveScores()">Save scores</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- 模板管理弹窗 -->
+<div class="modal" id="tpl-modal" role="dialog" aria-modal="true" aria-labelledby="tpl-title">
+    <div class="modal-card" style="width:900px">
+        <div class="modal-head"><div><h3 id="tpl-title">KPI Templates</h3><p class="muted" style="font-size:13px">Each position has its own KPIs. Weights should add up to 100.</p></div><button class="close-btn" onclick="closeModal('tpl-modal')" aria-label="Close">&times;</button></div>
+        <div class="filters"><select id="tpl-pos" class="filter-select" style="min-width:260px" aria-label="Position"></select><span id="tpl-total"></span></div>
+        <div id="tpl-body"></div>
+        <h3 style="margin:20px 0 10px;font-size:15px">Add a KPI to this position</h3>
+        <div class="filters">
+            <input id="n-name" class="filter-select" placeholder="KPI name" style="flex:2;min-width:180px">
+            <input id="n-weight" class="filter-select" type="number" min="1" max="100" placeholder="Weight %" style="width:110px">
+            <input id="n-max" class="filter-select" type="number" min="1" value="100" placeholder="Max score" style="width:110px">
+            <input id="n-desc" class="filter-select" placeholder="Description (optional)" style="flex:2;min-width:180px">
+            <input id="n-act" class="filter-select" placeholder="Development action when weak (optional)" style="flex:2;min-width:220px">
+            <button class="btn btn-primary" onclick="addTemplate()"><i class="fa-solid fa-plus"></i> Add</button>
+        </div>
+    </div>
+</div>
+
+<script src="export.js"></script>
+<script>
+const API = PH_ORIGIN;
+const user = JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+if (!user) window.location.href = 'index.html';
+function logout() { localStorage.removeItem('loggedInUser'); window.location.href = 'index.html'; }
+
+let DATA = null, VIEW = 'overall', PERIOD = '', DEPT_FILTER = '', QUERY = '', STATUS = '';
+let charts = {};
+let SCORE = null; // 当前打分表单状态
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+const fx = v => v === null || v === undefined ? '-' : Number(v).toFixed(1);
+const bench = () => DATA ? DATA.benchmark : 80;
+const level = v => v === null ? 'low' : v >= 90 ? 'great' : v >= bench() ? 'good' : v >= bench() - 10 ? 'fair' : 'low';
+const pill = v => v === null || v === undefined ? '<span class="tag gray">n/a</span>' : `<span class="score ${level(v)}">${fx(v)}</span>`;
+function delta(d) {
+    if (d === null || d === undefined) return '<span class="delta flat">-</span>';
+    if (Math.abs(d) < 0.05) return '<span class="delta flat">0.0</span>';
+    return d > 0 ? `<span class="delta up">▲ ${d.toFixed(1)}</span>` : `<span class="delta down">▼ ${Math.abs(d).toFixed(1)}</span>`;
+}
+async function api(path, opt) {
+    const res = await fetch(API + path, opt);
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || j.success === false) throw new Error(j.error || 'Request failed');
+    return j;
+}
+const post = (path, body, method = 'POST') => api(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+function closeModal(id) { destroyChart('detail-trend'); document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.id); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.show').forEach(m => closeModal(m.id)); });
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+function destroyCharts() { Object.keys(charts).forEach(destroyChart); }
+function noChart(id) { const c = document.getElementById(id); if (c) c.parentElement.innerHTML = '<div class="empty">Chart could not be loaded. Check your internet connection.</div>'; }
+
+function trendChart(id, labels, datasets) {
+    if (typeof Chart === 'undefined') return noChart(id);
+    destroyChart(id);
+    charts[id] = new Chart(document.getElementById(id).getContext('2d'), {
+        type: 'line',
+        data: { labels, datasets: datasets.concat([{ label: `Benchmark (${bench()})`, data: labels.map(() => bench()), borderColor: '#94a3b8', borderDash: [6, 5], pointRadius: 0, borderWidth: 1.5 }]) },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } }, plugins: { legend: { position: 'bottom' } }, spanGaps: true }
+    });
+}
+const line = (label, data, color) => ({ label, data, borderColor: color, backgroundColor: color, tension: .3, borderWidth: 2.5, pointRadius: 4 });
+const COLORS = ['#4f46e5', '#0ea5e9', '#16a34a', '#f59e0b', '#db2777', '#7c3aed'];
+
+function kpiBars(kpis) {
+    if (!kpis.length) return '<div class="empty">No KPI scores.</div>';
+    return kpis.map(k => {
+        const pct = k.pct ?? k.avg_pct;
+        const ok = pct >= bench();
+        return `<div class="bar-row"><div class="bar-top"><span>${esc(k.name)}${k.weight ? ` <small style="color:var(--ph-muted);font-weight:400">· weight ${k.weight}%</small>` : ''}</span>
+            <span style="color:${ok ? '#16a34a' : '#dc2626'}">${k.score !== undefined ? `${k.score} / ${k.max}` : ''} ${k.score !== undefined ? '· ' : ''}${fx(pct)}%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, pct)}%;background:${ok ? '#4f46e5' : '#f59e0b'}"></div><div class="bar-mark" style="left:${bench()}%" title="Benchmark ${bench()}"></div></div></div>`;
+    }).join('') + `<p class="note">Vertical line = benchmark (${bench()}%). Set it in Settings.</p>`;
+}
+
+/* ---------------- Overview ---------------- */
+function renderOverall() {
+    const d = DATA, n = d.employeeCount;
+    const prevAvg = d.trend.length > 1 ? d.trend[d.trend.length - 2].company : null;
+    const dAvg = d.overallAverage !== null && prevAvg !== null && d.prevPeriod ? d.overallAverage - prevAvg : null;
+    const pct = n ? Math.round(d.aboveBenchmark / n * 100) : 0;
+    const coverage = d.totalEmployees ? Math.round(n / d.totalEmployees * 100) : 0;
+    document.getElementById('view-root').innerHTML = `
+        <div class="stats">
+            <div class="stat-card"><div class="stat-icon" style="background:#eff6ff;color:#3b82f6"><i class="fa-solid fa-bullseye"></i></div><div class="stat-info"><h3>Average Performance</h3><div class="value">${fx(d.overallAverage)} ${delta(dAvg)}</div></div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#f0fdf4;color:#22c55e"><i class="fa-solid fa-users"></i></div><div class="stat-info"><h3>Evaluated</h3><div class="value">${n} / ${d.totalEmployees}</div></div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#fffbeb;color:#f59e0b"><i class="fa-solid fa-chart-line"></i></div><div class="stat-info"><h3>At / Above Benchmark</h3><div class="value">${pct}%</div></div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#fef2f2;color:#ef4444"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="stat-info"><h3>Need Attention</h3><div class="value">${d.alerts.length}</div></div></div>
+        </div>
+        <div class="two-col section-gap">
+            <div class="card"><h3>Performance Trend</h3><p class="sub">Company average by evaluation period</p><div class="chart-box"><canvas id="trend-company"></canvas></div></div>
+            <div class="card"><h3>Weakest KPIs</h3><p class="sub">Average achievement across all employees, lowest first</p>${kpiBars(d.kpiBreakdown.slice(0, 6))}</div>
+        </div>
+        <div class="two-col section-gap">
+            <div class="card"><h3><i class="fa-solid fa-triangle-exclamation" style="color:#ef4444"></i> Needs Attention</h3><p class="sub">Below benchmark, or declining two periods in a row</p>
+                ${d.alerts.length ? d.alerts.slice(0, 8).map(a => `<div class="alert-row" onclick="openEmployee('${esc(a.staff_id)}')"><div><b>${esc(a.name)}</b> <span class="muted" style="font-size:12px">· ${esc(a.department)}</span><small>${esc(a.reasons.join(' · '))}</small></div><div>${pill(a.overall)} <span class="tag ${a.type === 'below' ? 'amber' : 'red'}">${a.type === 'both' ? 'Critical' : a.type === 'declining' ? 'Declining' : 'Below'}</span></div></div>`).join('')
+                    : '<div class="insight green"><i class="fa-solid fa-circle-check" style="margin-top:2px"></i><div><b>Nobody needs attention</b>Everyone is at or above the benchmark and no one is declining.</div></div>'}
+                ${d.alerts.length > 8 ? `<p class="note">+${d.alerts.length - 8} more in the By Employee tab.</p>` : ''}
+            </div>
+            <div class="card"><h3>Not Yet Evaluated</h3><p class="sub">${d.unscored.length ? `${d.unscored.length} employee(s) have no score for ${esc(d.period || 'this period')} (${coverage}% coverage)` : 'Everyone has a score for this period.'}</p>
+                ${d.unscored.length ? d.unscored.slice(0, 8).map(u => `<div class="alert-row" onclick="openScore('${esc(u.staff_id)}')"><div><b>${esc(u.name)}</b><small>${esc(u.department)} · ${esc(u.position || 'No position set')}</small></div><span class="tag gray">Score</span></div>`).join('') : '<div class="insight green"><i class="fa-solid fa-circle-check" style="margin-top:2px"></i><div><b>Full coverage</b>All active employees are evaluated.</div></div>'}
+                ${d.unscored.length > 8 ? `<p class="note">+${d.unscored.length - 8} more.</p>` : ''}
+            </div>
+        </div>`;
+    trendChart('trend-company', d.trend.map(t => t.period), [line('Company average', d.trend.map(t => t.company), COLORS[0])]);
+}
+
+/* ---------------- Department ---------------- */
+function renderDepartment() {
+    const list = DATA.departments;
+    document.getElementById('view-root').innerHTML = `
+        <div class="card"><h3>Department Ranking</h3><p class="sub">Ranked by average KPI score for ${esc(DATA.period)}. Click a department to see its employees.</p>
+        <div class="table-wrap"><table class="row-link"><thead><tr><th>#</th><th>Department</th><th>Employees</th><th>Average</th><th>vs previous</th><th>Below benchmark</th></tr></thead>
+        <tbody>${list.length ? list.map((d, i) => `<tr onclick="openDepartment(${i})"><td><span class="rank ${d.rank === 1 ? 'r1' : ''}">${d.rank}</span></td><td class="person">${esc(d.name)}</td><td>${d.count}</td><td>${pill(d.avg)}</td><td>${delta(d.delta)}</td><td>${d.below ? `<span class="tag red">${d.below}</span>` : '<span class="tag gray">0</span>'}</td></tr>`).join('') : '<tr><td colspan="6"><div class="empty-state">No data.</div></td></tr>'}</tbody></table></div></div>`;
+}
+function openDepartment(i) {
+    const d = DATA.departments[i], rows = DATA.records.filter(r => r.department === d.name).sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1));
+    const kmap = {}; rows.forEach(r => r.kpis.forEach(k => (kmap[k.name] = kmap[k.name] || []).push(k.pct)));
+    const kb = Object.entries(kmap).map(([name, v]) => ({ name, avg_pct: v.reduce((a, b) => a + b, 0) / v.length })).sort((a, b) => a.avg_pct - b.avg_pct);
+    openDetail(d.name, `${d.count} employee(s) · Average ${fx(d.avg)} · Rank #${d.rank} of ${DATA.departments.length}`,
+        `<div class="two-col" style="margin-bottom:0"><div><div class="chart-box" style="height:260px"><canvas id="detail-trend"></canvas></div></div><div>${kpiBars(kb)}</div></div>
+         <h3 style="margin:22px 0 10px">Employees</h3><div class="table-wrap"><table class="row-link mini-list"><thead><tr><th>Employee</th><th>Position</th><th>Overall</th><th>vs previous</th></tr></thead><tbody>${rows.map(r => `<tr onclick="openEmployee('${esc(r.staff_id)}')"><td class="person">${esc(r.name)}<small>${esc(r.staff_id)}</small></td><td>${esc(r.position)}</td><td>${pill(r.overall)}</td><td>${delta(r.delta)}</td></tr>`).join('')}</tbody></table></div>`);
+    trendChart('detail-trend', DATA.trend.map(t => t.period), [line(d.name, DATA.trend.map(t => t.departments[d.name] ?? null), COLORS[1]), line('Company', DATA.trend.map(t => t.company), '#cbd5e1')]);
+}
+
+/* ---------------- Employee ---------------- */
+function renderEmployee() {
+    const depts = [...new Set(DATA.records.map(r => r.department))].sort();
+    document.getElementById('view-root').innerHTML = `
+        <div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h3>Performance by Employee</h3><p class="sub">Click an employee for the KPI breakdown, trend and scoring</p></div><span id="export-host"></span></div>
+        <div class="filters"><input type="search" id="emp-search" class="filter-select" placeholder="Search name or staff ID..." value="${esc(QUERY)}" aria-label="Search employees">
+        <select id="emp-dept" class="filter-select" aria-label="Department"><option value="">All departments</option>${depts.map(d => `<option ${d === DEPT_FILTER ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
+        <select id="emp-status" class="filter-select" aria-label="Status"><option value="">All status</option><option value="below" ${STATUS === 'below' ? 'selected' : ''}>Below benchmark</option><option value="declining" ${STATUS === 'declining' ? 'selected' : ''}>Needs attention</option><option value="top" ${STATUS === 'top' ? 'selected' : ''}>Top performers (90+)</option></select></div>
+        <div class="table-wrap"><table class="row-link"><thead><tr><th>Employee</th><th>Department</th><th>Position</th><th>Overall</th><th>vs previous</th><th>KPIs scored</th><th>Status</th></tr></thead><tbody id="emp-body"></tbody></table></div></div>`;
+    document.getElementById('emp-search').addEventListener('input', e => { QUERY = e.target.value; fillEmployees(); });
+    document.getElementById('emp-dept').addEventListener('change', e => { DEPT_FILTER = e.target.value; fillEmployees(); });
+    document.getElementById('emp-status').addEventListener('change', e => { STATUS = e.target.value; fillEmployees(); });
+    PHExport.mount(document.getElementById('export-host'), { title: 'KPI by Employee', filename: 'peoplehub-kpi', getTable: () => document.getElementById('emp-body').closest('table') });
+    fillEmployees();
+}
+function fillEmployees() {
+    const q = QUERY.trim().toLowerCase(), alerts = new Map(DATA.alerts.map(a => [a.staff_id, a]));
+    const rows = DATA.records.filter(r => (!DEPT_FILTER || r.department === DEPT_FILTER) &&
+        (!q || r.name.toLowerCase().includes(q) || String(r.staff_id).toLowerCase().includes(q)) &&
+        (!STATUS || (STATUS === 'below' && r.overall !== null && r.overall < bench()) || (STATUS === 'declining' && alerts.has(r.staff_id)) || (STATUS === 'top' && r.overall >= 90)))
+        .sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1));
+    document.getElementById('emp-body').innerHTML = rows.length ? rows.map(r => {
+        const a = alerts.get(r.staff_id);
+        return `<tr onclick="openEmployee('${esc(r.staff_id)}')"><td class="person">${esc(r.name)}<small>${esc(r.staff_id)}</small></td><td>${esc(r.department)}</td><td>${esc(r.position)}</td><td>${pill(r.overall)}</td><td>${delta(r.delta)}</td>
+        <td>${r.scored}${r.complete ? '' : ' <span class="tag amber">partial</span>'}</td><td>${a ? `<span class="tag ${a.type === 'below' ? 'amber' : 'red'}">${a.type === 'both' ? 'Critical' : a.type === 'declining' ? 'Declining' : 'Below'}</span>` : r.overall >= 90 ? '<span class="tag" style="background:#dcfce7;color:#166534">Top</span>' : '<span class="tag gray">OK</span>'}</td></tr>`;
+    }).join('') : '<tr><td colspan="7"><div class="empty-state">No employees match your filters.</div></td></tr>';
+}
+function openEmployee(staffId) {
+    const r = DATA.records.find(x => String(x.staff_id) === String(staffId)); if (!r) return openScore(staffId);
+    const dept = DATA.departments.find(d => d.name === r.department);
+    const hist = r.history, labels = DATA.trend.map(t => t.period).slice(-hist.length);
+    const insights = [];
+    r.kpis.filter(k => k.pct < bench()).sort((a, b) => a.pct - b.pct).slice(0, 3).forEach(k => insights.push(`<div class="insight red"><i class="fa-solid fa-triangle-exclamation" style="margin-top:2px"></i><div><b>${esc(k.name)} is below benchmark (${fx(k.pct)}%)</b>${esc(k.comments || 'Discuss a development plan for this KPI in the next review.')}</div></div>`));
+    if (!insights.length) insights.push('<div class="insight green"><i class="fa-solid fa-circle-check" style="margin-top:2px"></i><div><b>All scored KPIs meet the benchmark</b>Recognise this performance.</div></div>');
+    const best = [...r.kpis].sort((a, b) => b.pct - a.pct)[0];
+    if (best) insights.push(`<div class="insight blue"><i class="fa-solid fa-star" style="margin-top:2px"></i><div><b>Strongest: ${esc(best.name)} (${fx(best.pct)}%)</b>Share this strength with the team.</div></div>`);
+    openDetail(r.name, `${r.staff_id} · ${r.department} · ${r.position || 'No position'} · Overall ${fx(r.overall)}${dept ? ` (department avg ${fx(dept.avg)})` : ''}`,
+        `<div class="two-col" style="margin-bottom:0"><div><div class="chart-box" style="height:260px"><canvas id="detail-trend"></canvas></div></div><div>${kpiBars(r.kpis)}</div></div>
+         <h3 style="margin:22px 0 10px">Insights</h3>${insights.join('')}
+         <div style="margin-top:14px;text-align:right"><button class="btn btn-primary" onclick="closeModal('detail-modal');openScore('${esc(r.staff_id)}')"><i class="fa-solid fa-pen-to-square"></i> Edit scores</button></div>`);
+    trendChart('detail-trend', labels, [line(r.name, hist, COLORS[0]), line('Company', DATA.trend.slice(-hist.length).map(t => t.company), '#cbd5e1')]);
+}
+function openDetail(title, sub, html) {
+    destroyChart('detail-trend');
+    document.getElementById('detail-title').textContent = title;
+    document.getElementById('detail-sub').textContent = sub;
+    document.getElementById('detail-body').innerHTML = html;
+    document.getElementById('detail-modal').classList.add('show');
+}
+
+/* ---------------- 打分 ---------------- */
+const curQuarter = () => { const d = new Date(); return `${d.getFullYear()}-H${d.getMonth() < 6 ? 1 : 2}`; };   // KPI is reviewed twice a year
+function employeeOptions(selected) {
+    const all = [...DATA.records.map(r => ({ staff_id: r.staff_id, name: r.name })), ...DATA.unscored.map(u => ({ staff_id: u.staff_id, name: u.name }))].sort((a, b) => a.name.localeCompare(b.name));
+    return '<option value="">Select employee...</option>' + all.map(e => `<option value="${esc(e.staff_id)}" ${e.staff_id === selected ? 'selected' : ''}>${esc(e.name)} (${esc(e.staff_id)})</option>`).join('');
+}
+async function openScore(staffId) {
+    document.getElementById('score-emp').innerHTML = employeeOptions(staffId);
+    document.getElementById('periodList').innerHTML = (DATA.periods || []).map(p => `<option value="${esc(p)}">`).join('');
+    document.getElementById('score-period').value = PERIOD || curQuarter();
+    document.getElementById('score-modal').classList.add('show');
+    await loadScoreForm();
+}
+async function loadScoreForm() {
+    const id = document.getElementById('score-emp').value, period = document.getElementById('score-period').value.trim();
+    const body = document.getElementById('score-body'); SCORE = null;
+    document.getElementById('score-total').textContent = '';
+    if (!id) { body.innerHTML = '<div class="empty">Choose an employee.</div>'; return; }
+    body.innerHTML = '<div class="loading-message">Loading KPIs...</div>';
+    try {
+        const j = await api(`/api/hr/kpi/employee/${encodeURIComponent(id)}?period=${encodeURIComponent(period)}`);
+        SCORE = j;
+        if (!j.kpis.length) { body.innerHTML = `<div class="empty">No KPI template for position <b>${esc(j.employee.position || '(none)')}</b>. <a href="#" onclick="closeModal('score-modal');openTemplates('${esc(j.employee.position || '')}');return false">Create KPIs for this position</a></div>`; return; }
+        body.innerHTML = `<p class="sub" style="margin-top:0">${esc(j.employee.name)} · ${esc(j.employee.position)} · enter a score from 0 to the KPI maximum. Leave blank to skip.</p><div class="score-grid">${j.kpis.map((k, i) => `
+            <div class="lbl"><b>${esc(k.name)}</b><small>weight ${k.weight}%${k.description ? ' · ' + esc(k.description) : ''}</small></div>
+            <div><input type="number" class="filter-select" min="0" max="${k.max}" step="0.1" data-i="${i}" value="${k.score ?? ''}" placeholder="/ ${k.max}" oninput="updateTotal()" aria-label="${esc(k.name)} score"></div>
+            <input type="text" class="filter-select" data-c="${i}" maxlength="500" value="${esc(k.comments)}" placeholder="Comment (optional)" aria-label="${esc(k.name)} comment">`).join('')}</div>`;
+        updateTotal();
+    } catch (e) { body.innerHTML = `<div class="empty error">${esc(e.message)}</div>`; }
+}
+document.getElementById('score-emp').addEventListener('change', loadScoreForm);
+document.getElementById('score-period').addEventListener('change', loadScoreForm);
+function updateTotal() {
+    if (!SCORE) return;
+    const total = SCORE.kpis.reduce((s, k) => s + k.weight, 0);
+    let sum = 0, filled = 0;
+    document.querySelectorAll('#score-body input[data-i]').forEach(inp => {
+        const k = SCORE.kpis[+inp.dataset.i]; if (inp.value === '') return; filled++;
+        sum += Math.max(0, Math.min(+inp.value / k.max, 1)) * 100 * k.weight;
+    });
+    document.getElementById('score-total').innerHTML = filled ? `Overall: <b>${(sum / total).toFixed(1)}</b> ${filled < SCORE.kpis.length ? `<span class="tag amber">${filled}/${SCORE.kpis.length} scored</span>` : ''}` : '';
+}
+async function saveScores() {
+    if (!SCORE) return;
+    const period = document.getElementById('score-period').value.trim();
+    const scores = [...document.querySelectorAll('#score-body input[data-i]')].map(inp => ({
+        template_id: SCORE.kpis[+inp.dataset.i].template_id, score: inp.value,
+        comments: document.querySelector(`#score-body input[data-c="${inp.dataset.i}"]`).value }));
+    const btn = document.getElementById('score-save'); btn.disabled = true;
+    try {
+        await post('/api/hr/kpi/scores/bulk', { staff_id: SCORE.employee.staff_id, period, scores, evaluated_by: user.name || user.staffId });
+        closeModal('score-modal');
+        showAppPopup(`Scores for ${SCORE.employee.name} saved for ${period}.`, 'success', 'Saved');
+        PERIOD = period; await loadKPIData();
+    } catch (e) { showAppPopup(e.message, 'error', 'Could not save'); } finally { btn.disabled = false; }
+}
+
+/* ---------------- 模板管理 ---------------- */
+let TPL = [];
+async function openTemplates(position) {
+    document.getElementById('tpl-modal').classList.add('show');
+    try { TPL = (await api('/api/hr/kpi-templates')).templates; } catch (e) { TPL = []; showAppPopup(e.message, 'error', 'Could not load templates'); }
+    const pos = new Set(TPL.map(t => t.position));
+    DATA.records.concat(DATA.unscored).forEach(r => r.position && pos.add(r.position));
+    const sel = document.getElementById('tpl-pos');
+    const list = [...pos].sort();
+    sel.innerHTML = list.length ? list.map(p => `<option>${esc(p)}</option>`).join('') : '<option value="">No positions yet</option>';
+    if (position && list.includes(position)) sel.value = position;
+    renderTemplates();
+}
+document.getElementById('tpl-pos').addEventListener('change', renderTemplates);
+function renderTemplates() {
+    const pos = document.getElementById('tpl-pos').value;
+    const rows = TPL.filter(t => t.position === pos && Number(t.is_active) !== 0).sort((a, b) => a.display_order - b.display_order || a.id - b.id);
+    const total = rows.reduce((s, t) => s + Number(t.weight), 0);
+    document.getElementById('tpl-total').innerHTML = rows.length ? `Total weight: <span class="${Math.abs(total - 100) < 0.01 ? 'total-ok' : 'total-bad'}">${total}%</span> ${Math.abs(total - 100) < 0.01 ? '' : '(should be 100)'}` : '';
+    document.getElementById('tpl-body').innerHTML = rows.length ? `<div class="table-wrap"><table class="tpl-table mini-list"><thead><tr><th>KPI</th><th>Weight %</th><th>Max score</th><th></th></tr></thead><tbody>${rows.map(t => `<tr>
+        <td class="person">${esc(t.kpi_name)}<small>${esc(t.description || '')}</small></td>
+        <td><input type="number" class="filter-select" min="1" max="100" value="${t.weight}" id="tw-${t.id}"></td>
+        <td><input type="number" class="filter-select" min="1" value="${t.max_score}" id="tm-${t.id}"></td>
+        <td style="white-space:nowrap"><button class="btn" onclick="saveTemplate(${t.id})">Save</button> <button class="btn" onclick="removeTemplate(${t.id})" style="color:#dc2626">Remove</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No KPIs for this position yet. Add the first one below.</div>';
+}
+async function saveTemplate(id) {
+    try { await post(`/api/hr/kpi-templates/${id}`, { weight: +document.getElementById('tw-' + id).value, max_score: +document.getElementById('tm-' + id).value }, 'PUT'); await openTemplates(document.getElementById('tpl-pos').value); }
+    catch (e) { showAppPopup(e.message, 'error', 'Could not save'); }
+}
+async function removeTemplate(id) {
+    if (!await uiConfirm('Remove this KPI from the position? Existing scores are kept but no longer counted.', { title: 'Remove KPI', okText: 'Remove', danger: true })) return;
+    try { await post(`/api/hr/kpi-templates/${id}`, { is_active: 0 }, 'PUT'); await openTemplates(document.getElementById('tpl-pos').value); await loadKPIData(); }
+    catch (e) { showAppPopup(e.message, 'error', 'Could not remove'); }
+}
+async function addTemplate() {
+    const position = document.getElementById('tpl-pos').value;
+    if (!position) return showAppPopup('Choose a position first.', 'warning', 'Position needed');
+    try {
+        await post('/api/hr/kpi-templates', { position, kpi_name: document.getElementById('n-name').value, weight: document.getElementById('n-weight').value,
+            max_score: document.getElementById('n-max').value || 100, description: document.getElementById('n-desc').value, development_action: document.getElementById('n-act').value });
+        ['n-name', 'n-weight', 'n-desc', 'n-act'].forEach(i => document.getElementById(i).value = '');
+        await openTemplates(position);
+    } catch (e) { showAppPopup(e.message, 'error', 'Could not add'); }
+}
+
+/* ---------------- 加载 / 切换 ---------------- */
+function render() {
+    destroyCharts();
+    if (!DATA || (!DATA.records.length && !DATA.unscored.length)) { document.getElementById('view-root').innerHTML = '<div class="empty">No employees found.</div>'; return; }
+    if (!DATA.records.length) {
+        document.getElementById('view-root').innerHTML = `<div class="empty">No KPI scores yet. Create KPIs for each position (<b>KPI Templates</b>) and then <b>Score Employee</b>.</div>`; return; }
+    ({ overall: renderOverall, department: renderDepartment, employee: renderEmployee })[VIEW]();
+}
+document.getElementById('view-tabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-view]'); if (!b) return;
+    VIEW = b.dataset.view;
+    document.querySelectorAll('#view-tabs button').forEach(x => x.classList.toggle('active', x === b));
+    render();
+});
+document.getElementById('periodSel').addEventListener('change', e => { PERIOD = e.target.value; loadKPIData(); });
+
+async function loadKPIData() {
+    const err = document.getElementById('errorMessage'); err.style.display = 'none';
+    try {
+        DATA = await api('/api/hr/kpi/v2' + (PERIOD ? `?period=${encodeURIComponent(PERIOD)}` : ''));
+        PERIOD = DATA.period || '';
+        document.getElementById('periodSel').innerHTML = DATA.periods.length ? DATA.periods.map(p => `<option ${p === PERIOD ? 'selected' : ''}>${esc(p)}</option>`).join('') : '<option>No period</option>';
+        document.getElementById('legacyBanner').style.display = DATA.source === 'legacy' ? 'block' : 'none';
+    } catch (e) {
+        console.error('KPI loading error:', e);
+        err.textContent = 'Unable to load KPI data: ' + (e.message === 'Failed to fetch' ? 'cannot reach the server.' : e.message);
+        err.style.display = 'block';
+        document.getElementById('view-root').innerHTML = '';
+        return;
+    }
+    try { render(); } catch (e) { console.error('KPI render error:', e); err.textContent = 'Display error: ' + e.message; err.style.display = 'block'; }
+}
+loadKPIData();
+</script>
+</body>
+</html>

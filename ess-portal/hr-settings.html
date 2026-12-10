@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings - HR Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        
+        
+        /* 卡片基础样式 */
+        .card { background: white; border-radius: 12px; padding: 30px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.02); margin-bottom: 25px; }
+        .card h3 { font-size: 16px; color: #0f172a; margin-bottom: 5px; font-weight: 600; }
+        .card p.subtitle { font-size: 13px; color: #64748b; margin-bottom: 25px; }
+
+        /* 表单输入框 */
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px; }
+        .form-group input { width: 100%; padding: 12px 15px; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px; font-size: 14px; outline: none; transition: 0.2s; color: #1e293b; }
+        .form-group input:focus { border-color: #4f46e5; background: white; }
+        
+        /* 保存按钮 */
+        .save-btn { background: #4f46e5; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .save-btn:hover { background: #4338ca; }
+
+        /* Toggle Switch (开关按钮) 样式 */
+        .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid #f1f5f9; }
+        .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .setting-text h4 { font-size: 14px; font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+        .setting-text p { font-size: 13px; color: #64748b; }
+
+        .toggle-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: #4f46e5; }
+        input:checked + .slider:before { transform: translateX(20px); }
+    </style>
+    <link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+
+    <!-- 侧边栏 (HR 专属) -->
+    <aside class="sidebar" data-portal="hr"></aside>
+<script src="sidebar.js"></script>
+
+    <!-- 主内容区 -->
+    <div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <h1 class="page-title">Settings</h1>
+        <p class="page-subtitle">Manage your system preferences</p>
+
+        <div style="max-width: 800px;">
+            <!-- 公司信息卡片 -->
+            <div class="card">
+                <h3>Company Information</h3>
+                <p class="subtitle">Update your organization details</p>
+                
+                <div class="form-group">
+                    <label>Company Name</label>
+                    <input type="text" id="company-name" value="TechCorp Solutions Pvt. Ltd.">
+                </div>
+                <div class="form-group">
+                    <label>HR Admin Email</label>
+                    <input type="email" id="hr-email" value="admin@techcorp.com">
+                </div>
+                
+                <button class="save-btn" onclick="saveSettings()">Save Changes</button>
+            </div>
+
+            <!-- 绩效 / 风险规则 -->
+            <div class="card">
+                <h3>Performance &amp; Turnover Rules</h3>
+                <p class="subtitle">These numbers drive the KPI warnings and the turnover risk levels across the HR portal</p>
+                <div class="form-group">
+                    <label for="kpi-benchmark">KPI benchmark (score out of 100)</label>
+                    <input type="number" id="kpi-benchmark" min="1" max="100" value="80">
+                    <p style="font-size:12px;color:#64748b;margin-top:6px">Employees below this score are flagged on the KPI page.</p>
+                </div>
+                <div class="form-group">
+                    <label for="risk-high">High-risk threshold (composite risk score)</label>
+                    <input type="number" id="risk-high" min="1" max="100" value="60">
+                </div>
+                <div class="form-group">
+                    <label for="risk-medium">Medium-risk threshold</label>
+                    <input type="number" id="risk-medium" min="1" max="100" value="30">
+                    <p style="font-size:12px;color:#64748b;margin-top:6px">Must be lower than the high-risk threshold. Below it = Low risk.</p>
+                </div>
+                <div class="form-group">
+                    <label for="model-weight">Weight of the AI model in the composite score (%)</label>
+                    <input type="number" id="model-weight" min="0" max="100" value="50">
+                    <p style="font-size:12px;color:#64748b;margin-top:6px">The rest comes from real attendance, leave, mood and KPI signals. The model alone is only about 31% precise, so keep this at or below 60%.</p>
+                </div>
+                <button class="save-btn" onclick="saveRules()">Save Rules</button>
+            </div>
+
+            <div class="card">
+                <h3>Approvals &amp; Reports</h3>
+                <p class="subtitle">Multi-level leave approval and the automatic monthly email</p>
+                <div class="form-group">
+                    <label for="leave-days">Leave longer than this many days needs HR review</label>
+                    <input type="number" id="leave-days" min="0" max="60" value="3">
+                    <p style="font-size:12px;color:#64748b;margin-top:6px">A manager&rsquo;s approval of a longer leave is sent to HR as a recommendation. Shorter leave is final when the manager approves. Manager leave is approved by a director.</p>
+                </div>
+                <div class="form-group">
+                    <label for="report-on">Monthly report email (1st of each month)</label>
+                    <select id="report-on"><option value="1">On</option><option value="0">Off</option></select>
+                    <p style="font-size:12px;color:#64748b;margin-top:6px">Sent to HR and to every manager. Needs the email service configured on the server.</p>
+                </div>
+                <button class="save-btn" onclick="saveFlow()">Save</button>
+            </div>
+
+            <div class="card" id="backup-card">
+                <h3>Database Backup</h3>
+                <p class="subtitle">A full copy of the database is saved automatically every day. You can also save or download one now.</p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+                    <button class="save-btn" id="bk-run" onclick="runBackup()"><i class="fa-solid fa-database"></i> Back up now</button>
+                    <span id="bk-msg" style="align-self:center;font-size:13px;color:#64748b"></span>
+                </div>
+                <div id="bk-list" style="font-size:13px"></div>
+                <p style="font-size:12px;color:#64748b;margin-top:10px">The latest 14 automatic backups are kept in the <b>backups</b> folder next to the backend. To restore, import the .sql file in phpMyAdmin.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+    <script>
+        const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser'));
+        if (!loggedInUser) window.location.href = "index.html";
+
+        // 从后端加载保存的公司信息 (复用之前写好的 API)
+        fetch(PH_ORIGIN + '/api/settings')
+            .then(res => res.json())
+            .then(data => {
+                if(data.company_name) document.getElementById('company-name').value = data.company_name;
+                if(data.hr_email) document.getElementById('hr-email').value = data.hr_email;
+                if(data.kpi_benchmark !== undefined) document.getElementById('kpi-benchmark').value = data.kpi_benchmark;
+                if(data.risk_high !== undefined) document.getElementById('risk-high').value = data.risk_high;
+                if(data.risk_medium !== undefined) document.getElementById('risk-medium').value = data.risk_medium;
+                if(data.model_weight !== undefined) document.getElementById('model-weight').value = data.model_weight;
+                if(data.leave_hr_review_days !== undefined) document.getElementById('leave-days').value = data.leave_hr_review_days;
+                if(data.monthly_report_enabled !== undefined) document.getElementById('report-on').value = String(data.monthly_report_enabled);
+            })
+            .catch(err => console.log("No settings found in DB, using default."));
+
+        async function putSettings(body, okMsg) {
+            try {
+                const res = await fetch(PH_ORIGIN + '/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                const data = await res.json();
+                if (!res.ok || data.success === false) throw new Error(data.error || 'Failed to save settings.');
+                showAppPopup(okMsg, 'success', 'Saved');
+            } catch (err) { showAppPopup(err.message === 'Failed to fetch' ? 'Cannot reach the server.' : err.message, 'error', 'Could not save'); }
+        }
+        function saveSettings() {
+            const companyName = document.getElementById('company-name').value.trim();
+            const hrEmail = document.getElementById('hr-email').value.trim();
+            if (!companyName || !hrEmail) return showAppPopup('Please fill in all fields.', 'warning', 'Missing information');
+            putSettings({ companyName, hrEmail }, 'Company information saved.');
+        }
+        function saveRules() {
+            putSettings({
+                kpiBenchmark: document.getElementById('kpi-benchmark').value,
+                riskHigh: document.getElementById('risk-high').value,
+                riskMedium: document.getElementById('risk-medium').value,
+                modelWeight: document.getElementById('model-weight').value
+            }, 'Rules saved. They apply immediately on the KPI and Turnover pages.');
+        }
+
+        function saveFlow() {
+            putSettings({ leaveHrReviewDays: document.getElementById('leave-days').value, monthlyReportEnabled: document.getElementById('report-on').value }, 'Saved. New rules apply to the next leave request and the next monthly report.');
+        }
+
+
+        async function bkApi(path, opts) {
+            const t = localStorage.getItem('phToken');
+            const r = await fetch(PH_ORIGIN + path, { ...(opts || {}), headers: { ...(t ? { Authorization: 'Bearer ' + t } : {}), ...((opts && opts.headers) || {}) } });
+            return r;
+        }
+        const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+        async function loadBackups() {
+            try {
+                const r = await bkApi('/api/hr/backups'); const d = await r.json();
+                if (!r.ok || d.success === false) throw new Error(d.error || d.message || 'Unable to load backups');
+                document.getElementById('bk-list').innerHTML = d.backups.length
+                    ? '<table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left;padding:6px 4px;color:#64748b">File</th><th style="text-align:left;padding:6px 4px;color:#64748b">Type</th><th style="text-align:right;padding:6px 4px;color:#64748b">Size</th><th></th></tr>' + d.backups.slice(0, 10).map(b =>
+                        `<tr><td style="padding:6px 4px;border-top:1px solid #eef2f7">${b.file}</td><td style="padding:6px 4px;border-top:1px solid #eef2f7">${b.kind}</td><td style="padding:6px 4px;border-top:1px solid #eef2f7;text-align:right">${kb(b.size)}</td><td style="padding:6px 4px;border-top:1px solid #eef2f7;text-align:right"><a href="#" onclick="downloadBackup('${b.file}');return false">Download</a></td></tr>`).join('') + '</table>'
+                    : '<div style="color:#94a3b8">No backups yet.</div>';
+            } catch (e) { document.getElementById('bk-list').innerHTML = '<div style="color:#b91c1c">' + e.message + '</div>'; }
+        }
+        async function runBackup() {
+            const btn = document.getElementById('bk-run'), msg = document.getElementById('bk-msg');
+            btn.disabled = true; msg.textContent = 'Saving…';
+            try {
+                const r = await bkApi('/api/hr/backups', { method: 'POST' }); const d = await r.json();
+                if (!r.ok || d.success === false) throw new Error(d.error || d.message || 'Backup failed');
+                msg.textContent = 'Saved ' + d.file + ' (' + kb(d.size) + ')'; await loadBackups();
+            } catch (e) { msg.textContent = e.message; } finally { btn.disabled = false; }
+        }
+        async function downloadBackup(file) {
+            try {
+                const r = await bkApi('/api/hr/backups/' + encodeURIComponent(file));
+                if (!r.ok) throw new Error('Download failed');
+                const blob = await r.blob(), a = document.createElement('a');
+                a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); a.remove();
+            } catch (e) { document.getElementById('bk-msg').textContent = e.message; }
+        }
+        loadBackups();
+
+        function logout() {
+            localStorage.removeItem('loggedInUser');
+            window.location.href = "index.html";
+        }
+    </script>
+</body>
+</html>

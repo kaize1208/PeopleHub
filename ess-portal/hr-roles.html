@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Roles &amp; Access - PeopleHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="theme.css">
+    <script src="config.js"></script>
+    <script src="ui.js"></script>
+    <script src="exec-common.js"></script>
+</head>
+<body>
+<aside class="sidebar" data-portal="hr" data-active="hr-roles.html"></aside>
+<script src="sidebar.js"></script>
+
+<div class="main-wrapper">
+    <header class="top-header"><a class="logout" href="#" onclick="PHX.logout();return false"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></header>
+    <section class="content-area">
+        <div class="page-head">
+            <div>
+                <h1>Roles &amp; Access</h1>
+                <p>Promote people, assign who reports to whom, and control what each executive can do.</p>
+            </div>
+        </div>
+
+        <div class="tabs" id="tabs">
+            <button class="active" data-tab="people">People &amp; Access</button>
+            <button data-tab="defaults">Role Defaults</button>
+            <button data-tab="log">Change Log</button>
+        </div>
+
+        <!-- People & Access -->
+        <div id="tab-people" class="split">
+            <div class="card">
+                <div class="toolbar">
+                    <input id="q" type="search" placeholder="Search name, ID or department" style="flex:1;min-width:160px">
+                    <select id="roleFilter">
+                        <option value="">All roles</option>
+                        <option value="employee">Employee</option>
+                        <option value="executive">Executive</option>
+                        <option value="director">Director</option>
+                        <option value="hr">HR</option>
+                    </select>
+                </div>
+                <div class="person-list" id="people"><div class="loading-message">Loading…</div></div>
+            </div>
+            <div class="card" id="detail"><div class="empty">Select a person on the left.</div></div>
+        </div>
+
+        <!-- Role defaults -->
+        <div id="tab-defaults" style="display:none">
+            <div class="note-bar"><i class="fa-solid fa-circle-info"></i> Defaults apply to everyone with that role who has no personal override. Open a person in <b>People &amp; Access</b> to override for one person.</div>
+            <div class="split" style="grid-template-columns:1fr 1fr">
+                <div class="card"><h3 style="margin-bottom:6px">Executive defaults</h3><div id="def-executive"></div></div>
+                <div class="card"><h3 style="margin-bottom:6px">Director defaults</h3><div id="def-director"></div></div>
+            </div>
+        </div>
+
+        <!-- Log -->
+        <div id="tab-log" style="display:none">
+            <div class="card table-container" style="padding:0;overflow:auto">
+                <table>
+                    <thead><tr><th>When</th><th>Person</th><th>Change</th><th>By</th><th>Note</th></tr></thead>
+                    <tbody id="logRows"><tr><td colspan="5"><div class="loading-message">Loading…</div></td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+if (PHX.guard(['hr', 'hr_admin'])) {
+const $ = id => document.getElementById(id), esc = PHX.esc;
+const ROLE_LABEL = { employee: 'Employee', executive: 'Executive', director: 'Director', hr: 'HR' };
+let people = [], depts = [], selected = null;
+
+function rolePill(r) { return `<span class="pill ${r === 'hr' ? 'bad' : r === 'employee' ? '' : 'info'}">${ROLE_LABEL[r] || esc(r)}</span>`; }
+
+async function loadPeople() {
+    try {
+        const d = await PHX.api('/api/hr/roles/people');
+        people = d.people; depts = d.departments;
+        renderList();
+        if (selected) openPerson(selected, true);
+    } catch (e) { $('people').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+function renderList() {
+    const q = $('q').value.trim().toLowerCase(), rf = $('roleFilter').value;
+    const rows = people.filter(p => (!rf || p.role === rf) &&
+        (!q || [p.name, p.staff_id, p.department, p.position].some(v => String(v || '').toLowerCase().includes(q))));
+    $('people').innerHTML = rows.length ? rows.map(p => `
+        <div class="person ${p.staff_id === selected ? 'active' : ''}" data-id="${esc(p.staff_id)}">
+            <div class="rp-av">${esc(PHX.initials(p.name))}</div>
+            <div class="rp-tx"><div class="nm">${esc(p.name)}</div><div class="sub">${esc(p.staff_id)} · ${esc(p.department || '-')}</div></div>
+            ${rolePill(p.role)}
+        </div>`).join('') : '<div class="empty">No matching people.</div>';
+}
+$('people').addEventListener('click', e => { const el = e.target.closest('.person'); if (el) { selected = el.dataset.id; renderList(); openPerson(selected); } });
+$('q').addEventListener('input', renderList);
+$('roleFilter').addEventListener('change', renderList);
+
+function teamInfo(p) {
+    const direct = people.filter(x => x.manager_id === p.staff_id);
+    const auto = people.filter(x => !x.manager_id && x.department === p.department && x.role === 'employee' && x.status !== 'resigned');
+    return { direct, auto };
+}
+
+async function openPerson(id, keepScroll) {
+    const p = people.find(x => x.staff_id === id);
+    if (!p) { $('detail').innerHTML = '<div class="empty">Select a person on the left.</div>'; return; }
+    const me = PHX.user.staffId === p.staff_id;
+    const isMgr = p.role === 'executive' || p.role === 'director';
+    const mgrs = people.filter(x => (x.role === 'executive' || x.role === 'director') && x.staff_id !== p.staff_id);
+    const t = teamInfo(p);
+
+    let html = `
+        <div style="display:flex;gap:14px;align-items:center;margin-bottom:18px">
+            <div class="avatar" style="width:52px;height:52px;font-size:18px">${esc(PHX.initials(p.name))}</div>
+            <div><div style="font-size:18px;font-weight:700;color:var(--ph-heading)">${esc(p.name)} ${rolePill(p.role)}</div>
+                 <div class="sub" style="font-size:13px;color:var(--ph-muted)">${esc(p.staff_id)} · ${esc(p.position || '-')} · ${esc(p.department || '-')}</div></div>
+        </div>
+        <div class="kv">
+            <div><small>Reports to</small><b>${p.manager_name ? esc(p.manager_name) : (p.role === 'employee' ? 'Department executive (auto)' : '-')}</b></div>
+            ${isMgr ? `<div><small>Team size</small><b>${p.role === 'director' ? 'Whole company' : (t.direct.length + t.auto.length) + ' people'}</b></div>` : ''}
+            <div><small>Status</small><b>${esc(p.status)}</b></div>
+        </div>
+
+        <div class="perm-group" style="margin-top:6px">Role</div>
+        ${me ? '<div class="empty">You cannot change your own role.</div>' : `
+        <div class="form-row">
+            <select id="newRole">${['employee', 'executive', 'director', 'hr'].map(r => `<option value="${r}" ${r === p.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select>
+            <input id="roleNote" placeholder="Note (optional), e.g. Promoted to Sales Executive" style="flex:1;min-width:200px" maxlength="255">
+            <button class="btn btn-primary" id="applyRole">Apply role</button>
+        </div>
+        <p style="font-size:12px;color:var(--ph-muted);margin-top:8px">Staff ID stays the same. The person is signed out and lands on the new portal at next login.</p>`}`;
+
+    if (p.role === 'employee') {
+        html += `<div class="perm-group">Reporting line</div>
+        <div class="form-row">
+            <select id="mgrSel"><option value="">Automatic (department executive)</option>
+                ${mgrs.map(m => `<option value="${esc(m.staff_id)}" ${m.staff_id === p.manager_id ? 'selected' : ''}>${esc(m.name)} (${ROLE_LABEL[m.role]}, ${esc(m.department || '-')})</option>`).join('')}</select>
+            <button class="btn" id="saveMgr">Save</button>
+        </div>`;
+    }
+    if (isMgr) {
+        html += `<div class="perm-group">What can this ${ROLE_LABEL[p.role].toLowerCase()} do?</div><div id="perms"><div class="loading-message">Loading…</div></div>`;
+    } else if (p.role === 'hr') {
+        html += `<div class="note-bar" style="margin-top:18px">HR accounts have full access.</div>`;
+    } else {
+        html += `<div class="note-bar" style="margin-top:18px">Employees have no management permissions. Promote to Executive to unlock team access.</div>`;
+    }
+    $('detail').innerHTML = html;
+
+    const ar = $('applyRole'); if (ar) ar.onclick = () => changeRole(p);
+    const sm = $('saveMgr'); if (sm) sm.onclick = async () => {
+        try { await PHX.api(`/api/hr/roles/${encodeURIComponent(p.staff_id)}/manager`, { method: 'PUT', body: { manager_id: $('mgrSel').value || null } });
+              PHX.toast('Reporting line saved.'); await loadPeople(); } catch (e) { PHX.toast(e.message, 'error'); }
+    };
+    if (isMgr) loadPerms(p.staff_id);
+}
+
+async function changeRole(p) {
+    const role = $('newRole').value;
+    if (role === p.role) return PHX.toast('Choose a different role first.', 'warning');
+    const up = ['executive', 'director', 'hr'].indexOf(role) > ['executive', 'director', 'hr'].indexOf(p.role) || (p.role === 'employee');
+    const ok = await uiConfirm(`Change ${p.name} from ${ROLE_LABEL[p.role]} to ${ROLE_LABEL[role]}?` +
+        (p.role === 'executive' || p.role === 'director' ? '\nAnyone assigned directly to them will return to automatic department assignment.' : ''),
+        { title: up ? 'Confirm promotion' : 'Confirm role change', okText: 'Apply', danger: !up });
+    if (!ok) return;
+    try {
+        const d = await PHX.api(`/api/hr/roles/${encodeURIComponent(p.staff_id)}`, { method: 'PUT', body: { role, note: $('roleNote').value.trim() } });
+        PHX.toast(d.message); await loadPeople();
+    } catch (e) { PHX.toast(e.message, 'error'); }
+}
+
+const SRC = { person: 'personal', role: 'role default', default: 'default', locked: 'locked', hr: 'HR' };
+function permRows(items, onlyEditableFlag) {
+    let g = '', out = '';
+    items.forEach(i => {
+        if (i.group !== g) { g = i.group; out += `<div class="perm-group">${esc(i.group === 'Locked' ? 'Reserved for HR' : i.group)}</div>`; }
+        out += `<div class="perm-row">
+            <div class="tx"><div class="t1">${esc(i.label)}</div><div class="t2">${esc(i.desc)}</div></div>
+            ${i.source === 'person' ? `<a href="#" class="src" data-reset="${esc(i.key)}">reset</a>` : ''}
+            ${i.source && i.source !== 'default' && i.source !== 'locked' ? `<span class="src">${SRC[i.source] || ''}</span>` : ''}
+            ${i.locked ? `<span class="lock" title="Reserved for HR"><i class="fa-solid fa-lock"></i></span>`
+                       : `<button class="switch ${i.allowed ? 'on' : ''}" data-key="${esc(i.key)}" role="switch" aria-checked="${i.allowed}" aria-label="${esc(i.label)}"></button>`}
+        </div>`;
+    });
+    return out;
+}
+
+async function loadPerms(id) {
+    const box = $('perms'); if (!box) return;
+    try {
+        const d = await PHX.api(`/api/hr/permissions/user/${encodeURIComponent(id)}`);
+        box.innerHTML = permRows(d.items);
+        box.onclick = async e => {
+            const sw = e.target.closest('.switch'), rs = e.target.closest('[data-reset]');
+            if (!sw && !rs) return; e.preventDefault();
+            try {
+                await PHX.api(`/api/hr/permissions/user/${encodeURIComponent(id)}`, { method: 'PUT',
+                    body: rs ? { key: rs.dataset.reset, allowed: null } : { key: sw.dataset.key, allowed: !sw.classList.contains('on') } });
+                loadPerms(id);
+            } catch (er) { PHX.toast(er.message, 'error'); }
+        };
+    } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+async function loadDefaults() {
+    for (const role of ['executive', 'director']) {
+        const box = $('def-' + role);
+        try {
+            const d = await PHX.api(`/api/hr/permissions/role/${role}`);
+            box.innerHTML = permRows(d.items);
+            box.onclick = async e => {
+                const sw = e.target.closest('.switch'); if (!sw) return;
+                try { await PHX.api(`/api/hr/permissions/role/${role}`, { method: 'PUT', body: { key: sw.dataset.key, allowed: !sw.classList.contains('on') } }); loadDefaults(); }
+                catch (er) { PHX.toast(er.message, 'error'); }
+            };
+        } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+    }
+}
+
+async function loadLog() {
+    try {
+        const d = await PHX.api('/api/hr/role-changes');
+        $('logRows').innerHTML = d.changes.length ? d.changes.map(c => `<tr>
+            <td>${esc(PHX.fmtDate(c.created_at))}</td><td><b>${esc(c.name || c.staff_id)}</b><div class="sub" style="font-size:12px;color:var(--ph-muted)">${esc(c.staff_id)}</div></td>
+            <td>${esc(ROLE_LABEL[c.old_role] || c.old_role)} → <b>${esc(ROLE_LABEL[c.new_role] || c.new_role)}</b></td>
+            <td>${esc(c.changed_by || '-')}</td><td>${esc(c.note || '-')}</td></tr>`).join('')
+            : '<tr><td colspan="5"><div class="empty">No role changes yet.</div></td></tr>';
+    } catch (e) { $('logRows').innerHTML = `<tr><td colspan="5"><div class="empty">${esc(e.message)}</div></td></tr>`; }
+}
+
+$('tabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
+    ['people', 'defaults', 'log'].forEach(t => $('tab-' + t).style.display = t === b.dataset.tab ? '' : 'none');
+    if (b.dataset.tab === 'defaults') loadDefaults();
+    if (b.dataset.tab === 'log') loadLog();
+});
+loadPeople();
+}
+</script>
+</body>
+</html>
