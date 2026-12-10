@@ -1,7 +1,7 @@
-# PeopleHub: Web-Based Employee Self-Service (ESS) Portal for SMEs (HR Module)
+# PeopleHub: Web-Based Employee Self-Service (ESS) Portal for SMEs
 
 Final Year Project, BIT (Hons) in Software Systems Development, TAR UMT Johor Branch.
-Student: Tay Kai Ze. Supervisor: Cik Nadhrah Binti Abdul Hadi.
+Student: Tay Kai Ze & Teng Yu Hang. Supervisor: Cik Nadhrah Binti Abdul Hadi.
 
 A web-based HR system with an Employee Self-Service portal, workforce analytics and
 AI-based employee turnover prediction (Decision Tree).
